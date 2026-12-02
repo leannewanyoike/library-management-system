@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { BooksModule } from './books/books.module';
 import { GenresModule } from './genres/genres.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ReadingListModule } from './reading-list/reading-list.module';
 import { UsersModule } from './users/users.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -28,6 +29,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     BooksModule,
     GenresModule,
     UsersModule,
+    ReadingListModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -55,13 +55,7 @@ function HomePage() {
         <GenreFilter selectedGenreId={genreId} onChange={handleGenreChange} />
       </section>
 
-      <BookGrid
-        search={search}
-        genreId={genreId}
-        sort={sort}
-        page={page}
-        onPageChange={handlePageChange}
-      />
+      <BookGrid search={search} genreId={genreId} sort={sort} page={page} onPageChange={handlePageChange} />
     </div>
   )
 }

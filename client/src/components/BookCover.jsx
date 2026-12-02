@@ -22,8 +22,15 @@ function BookCover({ book, size = 'M', className = '' }) {
           PALETTE[book.id % PALETTE.length]
         }`}
       >
-        <p className="line-clamp-4 font-serif text-sm font-semibold leading-snug">{book.title}</p>
-        <p className="text-[11px] uppercase tracking-wider opacity-80">{book.author}</p>
+        {size === 'S' ? (
+          // Too small for text: just the title's first letter
+          <p className="m-auto font-serif text-xl font-semibold">{book.title.charAt(0)}</p>
+        ) : (
+          <>
+            <p className="line-clamp-4 font-serif text-sm font-semibold leading-snug">{book.title}</p>
+            <p className="text-[11px] uppercase tracking-wider opacity-80">{book.author}</p>
+          </>
+        )}
       </div>
       {showImage && (
         <img

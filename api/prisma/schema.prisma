@@ -29,6 +29,7 @@ model Book {
   genreId       Int
   genre         Genre    @relation(fields: [genreId], references: [id])
   reviews       Review[]
+  readingList   ReadingListItem[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -39,8 +40,9 @@ model User {
   name      String
   password  String
   role      Role     @default(PATRON)
-  reviews   Review[]
-  createdAt DateTime @default(now())
+  reviews     Review[]
+  readingList ReadingListItem[]
+  createdAt   DateTime @default(now())
 }
 
 model Review {
@@ -54,6 +56,26 @@ model Review {
   createdAt DateTime @default(now())
 
   @@unique([userId, bookId]) // one review per user per book
+}
+
+// A book saved to a user's reading list (synced from the React client)
+model ReadingListItem {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId    Int
+  book      Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  status    ReadingStatus @default(WANT_TO_READ)
+  addedAt   DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([userId, bookId]) // a book appears at most once per list
+}
+
+enum ReadingStatus {
+  WANT_TO_READ
+  READING
+  FINISHED
 }
 
 enum Role {

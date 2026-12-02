@@ -58,6 +58,10 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 | GET | `/books/:id` | Public |
 | POST / PATCH / DELETE | `/books`, `/books/:id` | LIBRARIAN only |
 | GET | `/genres`, `/genres/:id` | Public |
+| GET / DELETE | `/reading-list` | Logged-in user: get or clear **their own** list |
+| POST | `/reading-list` | Logged-in user: add `{ bookId, status? }` (adding twice just updates the status) |
+| PATCH / DELETE | `/reading-list/:bookId` | Logged-in user: change status (`WANT_TO_READ`, `READING`, `FINISHED`) or remove |
+| POST | `/reading-list/merge` | Logged-in user: merge a guest's list `{ items: [{ bookId, status }] }`; books already saved keep their status, unknown books are skipped |
 | POST / PATCH / DELETE | `/genres`, `/genres/:id` | LIBRARIAN only |
 
 `GET /books` returns `{ data: [...], meta: { total, page, limit, totalPages } }`.
@@ -76,6 +80,7 @@ To try every endpoint, import `docs/postman_collection.json` into Postman and ru
 | `Book`   | A title in the catalog. `isbn` is unique; `totalCopies` defaults to 1. | belongs to one `Genre` (`genreId`), has many `Review` |
 | `User`   | A library account with a `role`. `email` is unique. | has many `Review` |
 | `Review` | A user's 1–5 rating and optional comment on a book. | belongs to one `Book` (`bookId`) and one `User` (`userId`) |
+| `ReadingListItem` | A book on a user's reading list, with a `ReadingStatus`. Unique per user + book. | belongs to one `User` and one `Book` (both cascade on delete) |
 | `Role`   | Enum: `PATRON` (default) or `LIBRARIAN`. | used by `User.role` |
 
 ## Schema Decisions

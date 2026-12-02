@@ -151,6 +151,7 @@ const catalog: Record<string, SeedBook[]> = {
 async function main() {
   // Start from a clean slate so the seed can be re-run safely.
   // Delete children before parents because of the foreign keys.
+  await prisma.readingListItem.deleteMany();
   await prisma.review.deleteMany();
   await prisma.book.deleteMany();
   await prisma.genre.deleteMany();

@@ -21,28 +21,57 @@ npm run dev        # http://localhost:5173
 
 ```
 src/
-├── main.jsx               BrowserRouter wraps <App /> once
-├── App.jsx                Routes: /, /books/:id, and a 404 page
-├── api/client.js          shared axios instance (baseURL = VITE_API_URL) + error helper
+├── main.jsx                 BrowserRouter > AuthProvider > <App />
+├── App.jsx                  wraps every route in <ReadingListProvider>; /book-space is protected
+├── api/client.js            axios instance (baseURL = VITE_API_URL), setAuthToken(), error helper
+├── context/
+│   ├── AuthContext.jsx      JWT in localStorage, saveSession/logout, GET /users/profile on reload
+│   └── ReadingListContext.jsx  useReducer (ADD_BOOK / REMOVE_BOOK / UPDATE_STATUS / CLEAR_LIST / LOAD_LIST),
+│                            saved to localStorage, synced to /reading-list when logged in
+├── data/spaces.js           hardcoded study spaces + opening hours (API next week)
 ├── pages/
-│   ├── HomePage.jsx       owns search / genre / sort state ("lifting state up")
-│   ├── BookDetail.jsx     reads :id with useParams() and fetches one book
+│   ├── HomePage.jsx         search / genre / sort / page state ("lifting state up")
+│   ├── BookDetail.jsx       useParams() + GET /books/:id
+│   ├── ReadingListPage.jsx  change status, remove, clear, filter by status
+│   ├── LoginPage.jsx        controlled form -> POST /auth/login -> store JWT
+│   ├── RegisterPage.jsx     controlled form with live validation -> POST /auth/register -> store JWT
+│   ├── SpaceBookingPage.jsx controlled form: space dropdown, date, startTime, endTime
 │   └── NotFoundPage.jsx
 └── components/
-    ├── SearchBar.jsx      debounced input: reports the query 400ms after typing stops
-    ├── GenreFilter.jsx    genre chips loaded from GET /genres
-    ├── SortControl.jsx    sort by title or author
-    ├── BookGrid.jsx       fetches GET /books whenever search/genre/sort/page change;
-    │                      skeleton, error and empty states
-    ├── Pagination.jsx     Previous / Next using the API's meta.totalPages
-    ├── BookCard.jsx       one book in the grid, links to /books/:id
-    └── BookCover.jsx      Open Library cover by ISBN, with a styled fallback
+    ├── Navbar.jsx           links, reading-list count (from ReadingListContext), login state
+    ├── ProtectedRoute.jsx   no token -> <Navigate to="/login">, otherwise renders its children
+    ├── MergeNotice.jsx      "your saved books are now on your account" after login
+    ├── ReadingListButton.jsx  add/remove toggle on cards and the detail page
+    ├── SearchBar.jsx / GenreFilter.jsx / SortControl.jsx / Pagination.jsx
+    ├── BookGrid.jsx / BookCard.jsx / BookCover.jsx
+    └── FormField.jsx / AuthCard.jsx   shared form layout
 ```
 
-## How the pieces talk
+## Routes
 
-`HomePage` holds `search`, `genreId`, `sort` and `page` in `useState`. `SearchBar`, `GenreFilter` and
-`SortControl` report changes upward through callback props (`onSearch`, `onChange`), and
-`BookGrid` receives the current values as props. `BookGrid`'s `useEffect` lists them in its
-dependency array, so any change refetches the books. Each fetch gets an `AbortController`, so
-an older, slower response can never overwrite newer results.
+| Path | Page | Access |
+|------|------|--------|
+| `/` | Catalog: search, genre filter, sort, pages | Everyone |
+| `/books/:id` | Book details + add to reading list | Everyone |
+| `/reading-list` | Reading list | Everyone (guests: this browser only) |
+| `/login`, `/register` | Auth forms | Everyone |
+| `/book-space` | Study space booking form | Logged-in users |
+
+## How the reading list works
+
+- **Guests:** the list lives in `localStorage` (`library.readingList`), so it survives a refresh.
+- **Logging in (or registering):** the guest list is sent to `POST /reading-list/merge`. Books
+  already on the account keep their saved status, new ones are added, and the guest copy is deleted.
+  From then on the account's list is shown.
+- **Logged in:** every change updates the screen immediately and is sent to the API in the background
+  (`POST`, `PATCH`, `DELETE /reading-list`). If a call fails, the list is reloaded from the server.
+  A cached copy per user is kept in `localStorage`, so the badge is right straight after a reload.
+- **Logging out:** the cached copy is removed and the reading list goes back to an empty guest list.
+
+## Auth
+
+`LoginPage` and `RegisterPage` post to the API and pass the returned `accessToken` to
+`saveSession()`, which saves it in `localStorage` and sets `Authorization: Bearer <token>` on every
+axios request. On reload the token is restored and `GET /users/profile` fetches the user's name.
+A 401 from the API logs the user out. `ProtectedRoute` only improves the UI: the API's
+`JwtAuthGuard` is what actually protects data.

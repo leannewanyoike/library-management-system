@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import BookCover from './BookCover.jsx'
+import ReadingListButton from './ReadingListButton.jsx'
 
 function BookCard({ book }) {
   return (
@@ -15,11 +16,12 @@ function BookCard({ book }) {
         <p className="mt-0.5 text-sm text-stone-600">{book.author}</p>
         <div className="mt-auto flex items-center justify-between pt-3 text-xs text-stone-500">
           {book.genre && (
-            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600">
-              {book.genre.name}
-            </span>
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-600">{book.genre.name}</span>
           )}
           {book.publishedYear && <span>{book.publishedYear}</span>}
+        </div>
+        <div className="pt-3">
+          <ReadingListButton book={book} />
         </div>
       </div>
     </Link>

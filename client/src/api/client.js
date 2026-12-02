@@ -22,3 +22,11 @@ export function errorMessage(err) {
 
 // axios throws a CanceledError when we abort a request on purpose (see the AbortController in BookGrid)
 export const isCanceled = (err) => axios.isCancel(err)
+
+// ---- Auth token ------------------------------------------------------------
+// AuthContext calls this on login/logout. Every later request then carries
+// "Authorization: Bearer <token>", which the API's JwtAuthGuard verifies.
+export function setAuthToken(token) {
+  if (token) api.defaults.headers.common.Authorization = `Bearer ${token}`
+  else delete api.defaults.headers.common.Authorization
+}
