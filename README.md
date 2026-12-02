@@ -11,8 +11,13 @@ library-management-system/
     │   └── seed.ts          sample data: 16 books across 4 genres
     ├── prisma.config.ts     Prisma CLI config (database URL, seed command)
     ├── src/prisma/          PrismaService / PrismaModule shared across the app
-    ├── src/books/           GET /books and GET /books/:id
-    └── .env.example         template for the DATABASE_URL secret
+    ├── src/auth/            register/login, JwtStrategy, JwtAuthGuard, @Roles + RolesGuard
+    ├── src/books/           Books CRUD with filtering, search and pagination
+    ├── src/genres/          Genres CRUD
+    ├── src/users/           GET /users/profile
+    └── .env.example         template for DATABASE_URL and JWT_SECRET
+docs/
+└── postman_collection.json  a request for every endpoint (import into Postman)
 ```
 
 ## Getting started
@@ -20,8 +25,8 @@ library-management-system/
 ```bash
 cd api
 npm install
-cp .env.example .env              # then paste your Neon connection string into .env
-npx prisma migrate dev            # create the tables in your database
+cp .env.example .env              # then fill in DATABASE_URL and JWT_SECRET
+npx prisma migrate deploy         # create the tables in your database
 npx prisma generate               # build the typed Prisma client
 npx prisma db seed                # insert sample genres, books, users and reviews
 npm run start:dev                 # http://localhost:3000/books
@@ -29,12 +34,35 @@ npm run start:dev                 # http://localhost:3000/books
 
 `npx prisma studio` opens a browser view of the data.
 
+## API
+
+Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patron@library.dev` / `patron123` (PATRON).
+
+| Method | Route | Access |
+|--------|-------|--------|
+| POST | `/auth/register` | Public. Always creates a PATRON. |
+| POST | `/auth/login` | Public. Rate-limited to 5 attempts per minute. |
+| GET | `/users/profile` | Any logged-in user (Bearer token) |
+| GET | `/books?genreId=&search=&page=&limit=` | Public. `search` matches title or author; `limit` defaults to 10, max 100. |
+| GET | `/books/:id` | Public |
+| POST / PATCH / DELETE | `/books`, `/books/:id` | LIBRARIAN only |
+| GET | `/genres`, `/genres/:id` | Public |
+| POST / PATCH / DELETE | `/genres`, `/genres/:id` | LIBRARIAN only |
+
+`GET /books` returns `{ data: [...], meta: { total, page, limit, totalPages } }`.
+
+**How a protected request is checked:** `JwtAuthGuard` verifies the Bearer token with `JWT_SECRET` and `JwtStrategy.validate()` puts `{ userId, role }` on `req.user`. `RolesGuard` then reads the roles attached by `@Roles('LIBRARIAN')` (via `Reflector`) and compares them with `req.user.role`. No token: 401. Wrong role: 403.
+
+**Errors** use Nest's built-in exceptions: invalid body or query 400, missing record 404, duplicate ISBN/email/genre name 409, deleting a genre that still has books 409.
+
+To try every endpoint, import `docs/postman_collection.json` into Postman and run the collection. The login requests save tokens into collection variables automatically.
+
 ## Data model
 
 | Model    | Purpose | Key relations |
 |----------|---------|---------------|
 | `Genre`  | A category such as Fiction or Mystery. `name` is unique. | has many `Book` |
-| `Book`   | A title in the catalog. `isbn` is unique. | belongs to one `Genre` (`genreId`), has many `Review` |
+| `Book`   | A title in the catalog. `isbn` is unique; `totalCopies` defaults to 1. | belongs to one `Genre` (`genreId`), has many `Review` |
 | `User`   | A library account with a `role`. `email` is unique. | has many `Review` |
 | `Review` | A user's 1–5 rating and optional comment on a book. | belongs to one `Book` (`bookId`) and one `User` (`userId`) |
 | `Role`   | Enum: `PATRON` (default) or `LIBRARIAN`. | used by `User.role` |

@@ -1,15 +1,67 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { isPrismaError } from '../common/prisma-errors';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateBookDto } from './dto/create-book.dto';
+import { UpdateBookDto } from './dto/update-book.dto';
+
+const MAX_LIMIT = 100;
+
+export interface FindBooksParams {
+  genreId?: number;
+  search?: string;
+  page: number;
+  limit: number;
+}
 
 @Injectable()
 export class BooksService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll() {
-    return this.prisma.book.findMany({
-      include: { genre: true },
-      orderBy: { title: 'asc' },
-    });
+  async findAll({ genreId, search, page, limit }: FindBooksParams) {
+    const term = search?.trim();
+
+    // Build the WHERE clause only from the filters that were actually sent
+    const where: Prisma.BookWhereInput = {
+      ...(genreId && { genreId }),
+      ...(term && {
+        OR: [
+          { title: { contains: term, mode: 'insensitive' } },
+          { author: { contains: term, mode: 'insensitive' } },
+        ],
+      }),
+    };
+
+    // Pagination: page 1 = rows 0..limit-1, page 2 = rows limit..2*limit-1, ...
+    const take = Math.min(Math.max(limit, 1), MAX_LIMIT);
+    const currentPage = Math.max(page, 1);
+    const skip = (currentPage - 1) * take;
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.book.findMany({
+        where,
+        include: { genre: true },
+        orderBy: { title: 'asc' },
+        skip,
+        take,
+      }),
+      this.prisma.book.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page: currentPage,
+        limit: take,
+        totalPages: Math.ceil(total / take),
+      },
+    };
   }
 
   async findOne(id: number) {
@@ -20,9 +72,59 @@ export class BooksService {
         reviews: { include: { user: { select: { id: true, name: true } } } },
       },
     });
-    if (!book) {
-      throw new NotFoundException(`Book ${id} not found`);
-    }
+    if (!book) throw new NotFoundException(`Book ${id} not found`);
     return book;
+  }
+
+  async create(dto: CreateBookDto) {
+    try {
+      return await this.prisma.book.create({
+        data: dto,
+        include: { genre: true },
+      });
+    } catch (error) {
+      this.handleWriteError(error, dto);
+    }
+  }
+
+  async update(id: number, dto: UpdateBookDto) {
+    try {
+      return await this.prisma.book.update({
+        where: { id },
+        data: dto,
+        include: { genre: true },
+      });
+    } catch (error) {
+      if (isPrismaError(error, 'P2025')) {
+        throw new NotFoundException(`Book ${id} not found`);
+      }
+      this.handleWriteError(error, dto);
+    }
+  }
+
+  async remove(id: number) {
+    try {
+      await this.prisma.book.delete({ where: { id } });
+    } catch (error) {
+      if (isPrismaError(error, 'P2025')) {
+        throw new NotFoundException(`Book ${id} not found`);
+      }
+      throw error;
+    }
+  }
+
+  private handleWriteError(
+    error: unknown,
+    dto: CreateBookDto | UpdateBookDto,
+  ): never {
+    if (isPrismaError(error, 'P2002')) {
+      throw new ConflictException(
+        `A book with ISBN ${dto.isbn} already exists`,
+      );
+    }
+    if (isPrismaError(error, 'P2003')) {
+      throw new BadRequestException(`Genre ${dto.genreId} does not exist`);
+    }
+    throw error;
   }
 }

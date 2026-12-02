@@ -25,6 +25,7 @@ model Book {
   author        String
   isbn          String?  @unique
   publishedYear Int?
+  totalCopies   Int      @default(1)
   genreId       Int
   genre         Genre    @relation(fields: [genreId], references: [id])
   reviews       Review[]

@@ -1,6 +1,6 @@
 import 'dotenv/config';
-import { randomBytes, scryptSync } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
+import * as bcrypt from 'bcrypt';
 import { PrismaClient } from '../src/generated/prisma/client';
 
 const connectionString = process.env.DATABASE_URL;
@@ -13,18 +13,15 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString }),
 });
 
-// Never store plain-text passwords, even in seed data. Format: salt:hash
-function hashPassword(password: string): string {
-  const salt = randomBytes(16).toString('hex');
-  const hash = scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${hash}`;
-}
+// Same hashing as AuthService, so seeded accounts can log in.
+const hashPassword = (password: string) => bcrypt.hash(password, 10);
 
 type SeedBook = {
   title: string;
   author: string;
   isbn: string;
   publishedYear: number;
+  totalCopies: number;
 };
 
 // 4 genres x 4 books = 16 books
@@ -35,24 +32,28 @@ const catalog: Record<string, SeedBook[]> = {
       author: 'Chinua Achebe',
       isbn: '9780385474542',
       publishedYear: 1958,
+      totalCopies: 3,
     },
     {
       title: 'Petals of Blood',
       author: "Ngũgĩ wa Thiong'o",
       isbn: '9780143039174',
       publishedYear: 1977,
+      totalCopies: 2,
     },
     {
       title: 'Half of a Yellow Sun',
       author: 'Chimamanda Ngozi Adichie',
       isbn: '9781400095209',
       publishedYear: 2006,
+      totalCopies: 5,
     },
     {
       title: 'To Kill a Mockingbird',
       author: 'Harper Lee',
       isbn: '9780061120084',
       publishedYear: 1960,
+      totalCopies: 1,
     },
   ],
   'Science Fiction': [
@@ -61,24 +62,28 @@ const catalog: Record<string, SeedBook[]> = {
       author: 'Frank Herbert',
       isbn: '9780441172719',
       publishedYear: 1965,
+      totalCopies: 3,
     },
     {
       title: 'Kindred',
       author: 'Octavia E. Butler',
       isbn: '9780807083697',
       publishedYear: 1979,
+      totalCopies: 2,
     },
     {
       title: 'The Left Hand of Darkness',
       author: 'Ursula K. Le Guin',
       isbn: '9780441478125',
       publishedYear: 1969,
+      totalCopies: 5,
     },
     {
       title: 'Binti',
       author: 'Nnedi Okorafor',
       isbn: '9780765385253',
       publishedYear: 2015,
+      totalCopies: 1,
     },
   ],
   Mystery: [
@@ -87,24 +92,28 @@ const catalog: Record<string, SeedBook[]> = {
       author: 'Arthur Conan Doyle',
       isbn: '9780140437867',
       publishedYear: 1902,
+      totalCopies: 3,
     },
     {
       title: 'And Then There Were None',
       author: 'Agatha Christie',
       isbn: '9780062073488',
       publishedYear: 1939,
+      totalCopies: 2,
     },
     {
       title: 'The Girl with the Dragon Tattoo',
       author: 'Stieg Larsson',
       isbn: '9780307454546',
       publishedYear: 2005,
+      totalCopies: 5,
     },
     {
       title: 'Gone Girl',
       author: 'Gillian Flynn',
       isbn: '9780307588371',
       publishedYear: 2012,
+      totalCopies: 1,
     },
   ],
   'Non-Fiction': [
@@ -113,24 +122,28 @@ const catalog: Record<string, SeedBook[]> = {
       author: 'Yuval Noah Harari',
       isbn: '9780062316097',
       publishedYear: 2011,
+      totalCopies: 3,
     },
     {
       title: 'Unbowed',
       author: 'Wangari Maathai',
       isbn: '9780307275202',
       publishedYear: 2006,
+      totalCopies: 2,
     },
     {
       title: 'Clean Code',
       author: 'Robert C. Martin',
       isbn: '9780132350884',
       publishedYear: 2008,
+      totalCopies: 5,
     },
     {
       title: 'Atomic Habits',
       author: 'James Clear',
       isbn: '9780735211292',
       publishedYear: 2018,
+      totalCopies: 1,
     },
   ],
 };
@@ -153,7 +166,7 @@ async function main() {
     data: {
       email: 'librarian@library.dev',
       name: 'Lena Librarian',
-      password: hashPassword('librarian123'),
+      password: await hashPassword('librarian123'),
       role: 'LIBRARIAN',
     },
   });
@@ -161,7 +174,7 @@ async function main() {
     data: {
       email: 'patron@library.dev',
       name: 'Paul Patron',
-      password: hashPassword('patron123'),
+      password: await hashPassword('patron123'),
     },
   });
 
