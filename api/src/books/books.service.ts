@@ -12,18 +12,37 @@ import { UpdateBookDto } from './dto/update-book.dto';
 
 const MAX_LIMIT = 100;
 
+export enum BookSort {
+  title = 'title',
+  author = 'author',
+}
+
+export enum SortOrder {
+  asc = 'asc',
+  desc = 'desc',
+}
+
 export interface FindBooksParams {
   genreId?: number;
   search?: string;
   page: number;
   limit: number;
+  sort?: BookSort;
+  order?: SortOrder;
 }
 
 @Injectable()
 export class BooksService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll({ genreId, search, page, limit }: FindBooksParams) {
+  async findAll({
+    genreId,
+    search,
+    page,
+    limit,
+    sort = BookSort.title,
+    order = SortOrder.asc,
+  }: FindBooksParams) {
     const term = search?.trim();
 
     // Build the WHERE clause only from the filters that were actually sent
@@ -46,7 +65,8 @@ export class BooksService {
       this.prisma.book.findMany({
         where,
         include: { genre: true },
-        orderBy: { title: 'asc' },
+        // Chosen sort first, then title and id so pages never overlap or skip rows
+        orderBy: [{ [sort]: order }, { title: 'asc' }, { id: 'asc' }],
         skip,
         take,
       }),

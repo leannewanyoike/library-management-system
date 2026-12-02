@@ -16,6 +16,7 @@ library-management-system/
     ├── src/genres/          Genres CRUD
     ├── src/users/           GET /users/profile
     └── .env.example         template for DATABASE_URL and JWT_SECRET
+client/                      React catalog (Vite + Tailwind): see client/README.md
 docs/
 └── postman_collection.json  a request for every endpoint (import into Postman)
 ```
@@ -34,6 +35,16 @@ npm run start:dev                 # http://localhost:3000/books
 
 `npx prisma studio` opens a browser view of the data.
 
+Then, in a second terminal, start the catalog:
+
+```bash
+cd client
+npm install
+npm run dev                       # http://localhost:5173 (reads VITE_API_URL from client/.env)
+```
+
+On Windows, `setup.ps1` in the repo root does all of the steps above for both the API and the client.
+
 ## API
 
 Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patron@library.dev` / `patron123` (PATRON).
@@ -43,7 +54,7 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 | POST | `/auth/register` | Public. Always creates a PATRON. |
 | POST | `/auth/login` | Public. Rate-limited to 5 attempts per minute. |
 | GET | `/users/profile` | Any logged-in user (Bearer token) |
-| GET | `/books?genreId=&search=&page=&limit=` | Public. `search` matches title or author; `limit` defaults to 10, max 100. |
+| GET | `/books?genreId=&search=&page=&limit=&sort=&order=` | Public. `search` matches title or author; `limit` defaults to 10 (max 100); `sort` is `title` or `author`, `order` is `asc` or `desc`. |
 | GET | `/books/:id` | Public |
 | POST / PATCH / DELETE | `/books`, `/books/:id` | LIBRARIAN only |
 | GET | `/genres`, `/genres/:id` | Public |

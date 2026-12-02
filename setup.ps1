@@ -37,14 +37,24 @@ if (-not (Select-String -Path '.env' -Pattern '^JWT_SECRET=' -Quiet)) {
     Write-Host "Added a random JWT_SECRET to api\.env" -ForegroundColor Yellow
 }
 
-# 2. Install, migrate, generate, seed, build
+# 2. API: install, migrate, generate, seed, build
 Step 'Installing packages'                      { npm install }
 Step 'Applying migrations'                      { npx prisma migrate deploy }
 Step 'Generating the Prisma client'             { npx prisma generate }
 Step 'Seeding sample data (replaces existing rows)' { npx prisma db seed }
 Step 'Building the app'                         { npm run build }
 
-Write-Host "`nAll done. Start the API with:" -ForegroundColor Green
-Write-Host "  cd `"$api`"" -ForegroundColor Green
-Write-Host "  npm run start:dev" -ForegroundColor Green
-Write-Host "Then import docs\postman_collection.json into Postman and run it." -ForegroundColor Green
+# 3. React client
+$client = Join-Path $PSScriptRoot 'client'
+Set-Location $client
+if (-not (Test-Path '.env')) {
+    Set-Content -Path '.env' -Value 'VITE_API_URL=http://localhost:3000'
+    Write-Host "Created client\.env (VITE_API_URL=http://localhost:3000)" -ForegroundColor Yellow
+}
+Step 'Installing client packages'               { npm install }
+Step 'Building the client'                      { npm run build }
+
+Write-Host "`nAll done. Run these in two terminals:" -ForegroundColor Green
+Write-Host "  1) cd `"$api`"; npm run start:dev       (API on http://localhost:3000)" -ForegroundColor Green
+Write-Host "  2) cd `"$client`"; npm run dev          (catalog on http://localhost:5173)" -ForegroundColor Green
+Write-Host "Postman: import docs\postman_collection.json and run it." -ForegroundColor Green
