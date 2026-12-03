@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
+import { AdminBorrowRequestsController } from './admin-borrow-requests.controller';
 import { BorrowRequestsController } from './borrow-requests.controller';
 import { BorrowRequestsService } from './borrow-requests.service';
 
 @Module({
-  controllers: [BorrowRequestsController],
+  // BorrowRequestsController: patron routes + librarian PATCH /borrow-requests/:id
+  // AdminBorrowRequestsController: librarian dashboard at /admin/borrow-requests
+  controllers: [BorrowRequestsController, AdminBorrowRequestsController],
   providers: [BorrowRequestsService],
-  exports: [BorrowRequestsService], // used by the admin routes
 })
 export class BorrowRequestsModule {}

@@ -1,6 +1,10 @@
 // Library catalog data model.
 // The connection URL lives in prisma.config.ts (Prisma 7), not here.
 
+// "prisma-client" (not "prisma-client-js") is intentional: it is the default generator in
+// Prisma ORM 7, and "prisma-client-js" is deprecated as of v7. It needs an explicit output
+// path; the app imports PrismaClient from src/generated/prisma/client.
+// See https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7
 generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
