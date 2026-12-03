@@ -39,10 +39,23 @@ if (-not (Select-String -Path '.env' -Pattern '^JWT_SECRET=' -Quiet)) {
 
 # 2. API: install, migrate, generate, seed, build
 Step 'Installing packages'                      { npm install }
-Step 'Applying migrations'                      { npx prisma migrate deploy }
+Step 'Applying existing migrations'             { npx prisma migrate deploy }
+# Creates (once) and applies the migration for any schema changes, e.g. Week 5's
+# BorrowRequest / Space / Booking tables. Re-running it with no changes does nothing.
+Step 'Migrating schema changes (prisma migrate dev)' { npx prisma migrate dev --name borrowing_and_bookings }
 Step 'Generating the Prisma client'             { npx prisma generate }
 Step 'Seeding sample data (replaces existing rows)' { npx prisma db seed }
 Step 'Building the app'                         { npm run build }
+Step 'Running the fine calculator unit test'    { npm test -- src/borrow-requests/fine-calculator.spec.ts }
+
+# library_api (the practice project) uses the same Neon database: keep its migration
+# history and schema in step, so its own Prisma commands don't report drift.
+$practice = Join-Path (Split-Path $PSScriptRoot -Parent) 'library_api'
+if (Test-Path (Join-Path $practice 'prisma\migrations')) {
+    Copy-Item -Recurse -Force (Join-Path $api 'prisma\migrations\*') (Join-Path $practice 'prisma\migrations')
+    Copy-Item -Force (Join-Path $api 'prisma\schema.prisma') (Join-Path $practice 'prisma\schema.prisma')
+    Write-Host "Synced migrations and schema to library_api (run 'npx prisma generate' there)" -ForegroundColor Yellow
+}
 
 # 3. React client
 $client = Join-Path $PSScriptRoot 'client'

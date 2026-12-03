@@ -45,6 +45,16 @@ npm run dev                       # http://localhost:5173 (reads VITE_API_URL fr
 
 On Windows, `setup.ps1` in the repo root does all of the steps above for both the API and the client.
 
+Seeded accounts: `librarian@library.dev` / `librarian123` and `patron@library.dev` / `patron123`. The seed also creates 5 study spaces, a confirmed booking for tomorrow, and borrow requests in several states, including an overdue book.
+
+Run the fine calculator's unit test (and the other unit tests) with:
+
+```bash
+cd api
+npm test -- src/borrow-requests/fine-calculator.spec.ts   # just the fine calculator
+npm test                                                  # everything (needs Node 24.9+)
+```
+
 ## API
 
 Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patron@library.dev` / `patron123` (PATRON).
@@ -61,6 +71,18 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 | GET / DELETE | `/reading-list` | Logged-in user: get or clear **their own** list |
 | POST | `/reading-list` | Logged-in user: add `{ bookId, status? }` (adding twice just updates the status) |
 | PATCH / DELETE | `/reading-list/:bookId` | Logged-in user: change status (`WANT_TO_READ`, `READING`, `FINISHED`) or remove |
+| POST | `/borrow-requests` | Logged-in user: request a book `{ bookId, note? }` (409 if they already have an open request for it) |
+| GET | `/borrow-requests/mine` | Logged-in user: their requests, with `isOverdue` and `accruedFine` |
+| PATCH | `/borrow-requests/:id/cancel` | Logged-in user: cancel their own request before pickup |
+| PATCH | `/borrow-requests/:id` | LIBRARIAN: `{ status, dueDate?, note? }`; returning a late book calculates `fineAmount` |
+| GET | `/spaces` | Public: study spaces for the booking form |
+| GET | `/bookings/availability?spaceId=&date=` | Public: times already taken that day |
+| POST | `/bookings` | Logged-in user: `{ spaceId, date, startTime, endTime, purpose? }`; 409 if it overlaps a confirmed booking |
+| GET | `/bookings/mine`, PATCH `/bookings/:id/cancel` | Logged-in user: their bookings / cancel one |
+| GET | `/admin/borrow-requests?status=` | LIBRARIAN |
+| PATCH | `/admin/borrow-requests/:id` | LIBRARIAN (same rules as `PATCH /borrow-requests/:id`) |
+| GET | `/admin/bookings?date=&status=` | LIBRARIAN |
+| PATCH | `/admin/bookings/:id/cancel` | LIBRARIAN |
 | POST | `/reading-list/merge` | Logged-in user: merge a guest's list `{ items: [{ bookId, status }] }`; books already saved keep their status, unknown books are skipped |
 | POST / PATCH / DELETE | `/genres`, `/genres/:id` | LIBRARIAN only |
 
@@ -81,6 +103,9 @@ To try every endpoint, import `docs/postman_collection.json` into Postman and ru
 | `User`   | A library account with a `role`. `email` is unique. | has many `Review` |
 | `Review` | A user's 1–5 rating and optional comment on a book. | belongs to one `Book` (`bookId`) and one `User` (`userId`) |
 | `ReadingListItem` | A book on a user's reading list, with a `ReadingStatus`. Unique per user + book. | belongs to one `User` and one `Book` (both cascade on delete) |
+| `BorrowRequest` | A patron's request for a book, with a `BorrowStatus`, dates and `fineAmount`. Stores a snapshot of the title and author. | belongs to one `User`; `bookId` is set to null if the book is deleted |
+| `Space` | A bookable study room with a capacity. | has many `Booking` |
+| `Booking` | One reservation of a space for a date and `HH:MM` time window, with a `BookingStatus`. | belongs to one `User` and one `Space` |
 | `Role`   | Enum: `PATRON` (default) or `LIBRARIAN`. | used by `User.role` |
 
 ## Schema Decisions
@@ -108,6 +133,15 @@ The same thinking applies to `Review`, which references both `Book` (`bookId`) a
 - **Passwords are hashed** (salted `scrypt`) even in seed data, so the database never holds plain-text passwords.
 - **`isbn` is optional but unique.** Not every item has an ISBN, but no two books can share one.
 - **The connection string is never committed.** It lives in `.env` (git-ignored). `.env.example` shows the expected shape with a placeholder.
+
+### Week 5: borrowing, bookings and fines
+
+- **Status enums.** `BorrowStatus` (REQUESTED, APPROVED, BORROWED, RETURNED, OVERDUE, CANCELLED) and `BookingStatus` (CONFIRMED, CANCELLED) are Postgres enums, so a typo like `'Returned'` is rejected by both TypeScript and the database instead of silently breaking a filter. The allowed status changes live in one place (`borrow-status.ts`), so a request can't jump from REQUESTED straight to RETURNED.
+- **Snapshot of the book.** A `BorrowRequest` copies `bookTitle` and `bookAuthor` when it's created. It's a historical record: editing or deleting the catalog entry later must not change what was borrowed. That's also why `bookId` is optional with `onDelete: SetNull`, unlike `Review`, which cascades.
+- **Fines are calculated on the server.** When a librarian marks a book RETURNED, the service calls the pure `calculateFine(dueDate, returnDate, ratePerDay)` with the stored due date and the server's clock (KES 10 per day by default, `FINE_RATE_PER_DAY` in `.env`). The DTO has no `fineAmount` field, and `whitelist: true` strips one if a client sends it. Books are due by 23:59 library time on their due day, so "3 days late" always means 3 days' fine.
+- **Copies are respected.** A request can only be approved while fewer than `totalCopies` copies are approved or out.
+- **No double bookings.** Before saving, `POST /bookings` runs `findFirst` for a confirmed booking in the same space and day where `existing.start < new.end AND existing.end > new.start`. That condition catches partial overlaps, not just identical slots, while back-to-back bookings (12:00-13:00 after 10:00-12:00) are allowed. The check and the insert run in one `SERIALIZABLE` transaction, so two people booking the same slot at the same instant can't both succeed (tested with 8 simultaneous requests: one 201, seven 409s).
+- **Admin routes reuse Week 2's guards.** `AdminController` adds `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles('LIBRARIAN')` once at the class level. No new security code was needed.
 
 ## Prisma vs. a document database: one thing that felt different
 

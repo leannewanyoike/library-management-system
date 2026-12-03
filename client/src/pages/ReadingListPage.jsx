@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { api, errorMessage, isCanceled } from '../api/client.js'
+import BorrowButton from '../components/BorrowButton.jsx'
 import BookCover from '../components/BookCover.jsx'
 import { useReadingList } from '../context/ReadingListContext.jsx'
 import { READING_STATUSES } from '../context/ReadingListContext.jsx'
@@ -8,6 +10,54 @@ function ReadingListPage() {
   const { readingList, removeBook, updateStatus, clearList, isSynced } = useReadingList()
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [filter, setFilter] = useState('ALL')
+  // bookId -> status of the user's open borrow request for it (logged-in users only)
+  const [openRequests, setOpenRequests] = useState({})
+  const [bulk, setBulk] = useState({ status: 'idle', message: null })
+
+  const loadOpenRequests = useCallback(
+    (signal) => {
+      if (!isSynced) return
+      api
+        .get('/borrow-requests/mine', { signal })
+        .then((res) => {
+          const open = {}
+          for (const r of res.data) {
+            if (['REQUESTED', 'APPROVED', 'BORROWED', 'OVERDUE'].includes(r.status) && r.bookId) {
+              open[r.bookId] = r.status
+            }
+          }
+          setOpenRequests(open)
+        })
+        .catch((err) => {
+          if (!isCanceled(err)) console.error(err)
+        })
+    },
+    [isSynced],
+  )
+
+  useEffect(() => {
+    const controller = new AbortController()
+    loadOpenRequests(controller.signal)
+    return () => controller.abort()
+  }, [loadOpenRequests])
+
+  const requestable = readingList.filter((b) => !openRequests[b.id])
+
+  // POST /borrow-requests once for every book on the list that isn't already requested
+  const requestAll = async () => {
+    setBulk({ status: 'sending', message: null })
+    const results = await Promise.allSettled(
+      requestable.map((b) => api.post('/borrow-requests', { bookId: b.id })),
+    )
+    const failed = results.filter((r) => r.status === 'rejected')
+    setBulk({
+      status: 'idle',
+      message: failed.length
+        ? `${results.length - failed.length} requested, ${failed.length} failed: ${errorMessage(failed[0].reason)}`
+        : `Requested ${results.length} ${results.length === 1 ? 'book' : 'books'}. A librarian will review ${results.length === 1 ? 'it' : 'them'} soon.`,
+    })
+    loadOpenRequests()
+  }
 
   const counts = Object.keys(READING_STATUSES).reduce(
     (acc, key) => ({ ...acc, [key]: readingList.filter((b) => b.status === key).length }),
@@ -90,6 +140,33 @@ function ReadingListPage() {
         ))}
       </div>
 
+      {isSynced && readingList.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm">
+          <p className="flex-1 text-stone-700">
+            {requestable.length
+              ? `Ready to read? Ask the library for ${requestable.length === readingList.length ? 'these books' : `the ${requestable.length} not yet requested`}.`
+              : 'Every book on your list has an open borrow request.'}
+          </p>
+          {requestable.length > 0 && (
+            <button
+              type="button"
+              onClick={requestAll}
+              disabled={bulk.status === 'sending'}
+              className="rounded-lg bg-emerald-800 px-3 py-1.5 font-medium text-white hover:bg-emerald-900 disabled:opacity-60"
+            >
+              {bulk.status === 'sending'
+                ? 'Requesting...'
+                : `Request ${requestable.length === 1 ? 'it' : `all ${requestable.length}`} to borrow`}
+            </button>
+          )}
+          {bulk.message && (
+            <p role="status" className="w-full text-emerald-900">
+              {bulk.message}
+            </p>
+          )}
+        </div>
+      )}
+
       {shown.length === 0 ? (
         <p className="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center text-sm text-stone-500">
           No books with this status.
@@ -112,6 +189,13 @@ function ReadingListPage() {
                 {book.genreName && <p className="mt-0.5 text-xs text-stone-400">{book.genreName}</p>}
               </div>
               <div className="ml-auto flex items-center gap-2">
+                {isSynced && (
+                  <BorrowButton
+                    bookId={book.id}
+                    openStatus={openRequests[book.id]}
+                    onRequested={() => setOpenRequests((o) => ({ ...o, [book.id]: 'REQUESTED' }))}
+                  />
+                )}
                 <label className="sr-only" htmlFor={`status-${book.id}`}>
                   Status for {book.title}
                 </label>

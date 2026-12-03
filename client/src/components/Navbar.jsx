@@ -1,3 +1,4 @@
+import { startTransition } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useReadingList } from '../context/ReadingListContext.jsx'
@@ -10,13 +11,17 @@ const navClass = ({ isActive }) =>
 function Navbar() {
   // Read shared state straight from context - nothing is passed down as props
   const { readingList } = useReadingList()
-  const { user, isAuthenticated, logout } = useAuth()
+  const { user, role, isAuthenticated, logout } = useAuth()
   const navigate = useNavigate()
   const count = readingList.length
 
   const handleLogout = () => {
-    logout()
-    navigate('/')
+    // Go home and clear the session in one update. Otherwise a protected page could
+    // render once without a token and redirect to /login on its own.
+    startTransition(() => {
+      navigate('/', { replace: true })
+      logout()
+    })
   }
 
   return (
@@ -52,6 +57,16 @@ function Navbar() {
           <NavLink to="/book-space" className={navClass}>
             Book a space
           </NavLink>
+          {isAuthenticated && (
+            <NavLink to="/my-library" className={navClass}>
+              My library
+            </NavLink>
+          )}
+          {role === 'LIBRARIAN' && (
+            <NavLink to="/admin" className={navClass}>
+              Admin
+            </NavLink>
+          )}
         </nav>
 
         <div className="ml-auto flex items-center gap-3 text-sm">

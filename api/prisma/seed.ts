@@ -150,12 +150,11 @@ const catalog: Record<string, SeedBook[]> = {
 
 async function main() {
   // Start from a clean slate so the seed can be re-run safely.
-  // Delete children before parents because of the foreign keys.
-  await prisma.readingListItem.deleteMany();
-  await prisma.review.deleteMany();
-  await prisma.book.deleteMany();
-  await prisma.genre.deleteMany();
-  await prisma.user.deleteMany();
+  // Empty every table AND restart the id counters, so ids are the same after every
+  // seed (books 1-16, genres 1-4, spaces 1-5), which keeps Postman requests predictable.
+  await prisma.$executeRawUnsafe(
+    'TRUNCATE TABLE "Booking", "BorrowRequest", "Space", "ReadingListItem", "Review", "Book", "Genre", "User" RESTART IDENTITY CASCADE',
+  );
 
   // Each genre is created once; its books are created through the relation,
   // so Prisma fills in genreId for us.
@@ -216,14 +215,91 @@ async function main() {
     ],
   });
 
-  const [genres, books, users, reviews] = await Promise.all([
-    prisma.genre.count(),
-    prisma.book.count(),
-    prisma.user.count(),
-    prisma.review.count(),
-  ]);
+  // ---- Study spaces (ids 1-5) ----
+  await prisma.space.createMany({
+    data: [
+      { name: 'Room A', capacity: 4, features: 'Whiteboard' },
+      { name: 'Room B', capacity: 6, features: 'Screen + HDMI' },
+      { name: 'Quiet Pod 1', capacity: 1, features: 'Silent zone' },
+      { name: 'Quiet Pod 2', capacity: 1, features: 'Silent zone' },
+      { name: 'Seminar Room', capacity: 12, features: 'Projector' },
+    ],
+  });
+  const roomA = await prisma.space.findUniqueOrThrow({
+    where: { name: 'Room A' },
+  });
+
+  // ---- Borrow requests in different stages, so the admin pages have data ----
+  const day = 24 * 60 * 60 * 1000;
+  // 23:59:59.999 in Nairobi (UTC+3) on the day containing `ms`
+  const endOfDayNairobi = (ms: number) =>
+    new Date(
+      new Date(
+        `${new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' })}T23:59:59.999+03:00`,
+      ).getTime(),
+    );
+  const now = Date.now();
+  const snapshot = (b: { id: number; title: string; author: string }) => ({
+    bookId: b.id,
+    bookTitle: b.title,
+    bookAuthor: b.author,
+  });
+  const binti = await byIsbn('9780765385253');
+  await prisma.borrowRequest.createMany({
+    data: [
+      // Borrowed 17 days ago, due 3 days ago: returning it now charges a fine
+      {
+        userId: patron.id,
+        ...snapshot(dune),
+        status: 'BORROWED',
+        requestDate: new Date(now - 18 * day),
+        borrowedAt: new Date(now - 17 * day),
+        // due by the end of the day, 3 days ago (Nairobi time)
+        dueDate: endOfDayNairobi(now - 3 * day),
+      },
+      // Waiting for a librarian
+      { userId: patron.id, ...snapshot(binti), status: 'REQUESTED' },
+      // Returned on time last month
+      {
+        userId: patron.id,
+        ...snapshot(achebe),
+        status: 'RETURNED',
+        requestDate: new Date(now - 40 * day),
+        borrowedAt: new Date(now - 39 * day),
+        dueDate: endOfDayNairobi(now - 25 * day),
+        returnDate: new Date(now - 27 * day),
+      },
+    ],
+  });
+
+  // ---- One confirmed booking tomorrow, 10:00-12:00 in Room A ----
+  const tomorrow = new Date(now + day).toLocaleDateString('en-CA', {
+    timeZone: 'Africa/Nairobi',
+  }); // YYYY-MM-DD
+  await prisma.booking.create({
+    data: {
+      userId: patron.id,
+      spaceId: roomA.id,
+      date: new Date(`${tomorrow}T00:00:00.000Z`),
+      startTime: '10:00',
+      endTime: '12:00',
+      purpose: 'Group study',
+    },
+  });
+
+  const [genres, books, users, reviews, spaces, requests, bookings] =
+    await Promise.all([
+      prisma.genre.count(),
+      prisma.book.count(),
+      prisma.user.count(),
+      prisma.review.count(),
+      prisma.space.count(),
+      prisma.borrowRequest.count(),
+      prisma.booking.count(),
+    ]);
   console.log(
-    `Seeded ${genres} genres, ${books} books, ${users} users, ${reviews} reviews.`,
+    `Seeded ${genres} genres, ${books} books, ${users} users, ${reviews} reviews, ` +
+      `${spaces} spaces, ${requests} borrow requests, ${bookings} bookings.`,
   );
 }
 

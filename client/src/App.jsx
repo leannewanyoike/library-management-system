@@ -1,11 +1,14 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import MergeNotice from './components/MergeNotice.jsx'
 import Navbar from './components/Navbar.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import { ReadingListProvider } from './context/ReadingListContext.jsx'
 import BookDetail from './pages/BookDetail.jsx'
 import HomePage from './pages/HomePage.jsx'
+import AdminBookingsPage from './pages/admin/AdminBookingsPage.jsx'
+import AdminBorrowRequestsPage from './pages/admin/AdminBorrowRequestsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import MyLibraryPage from './pages/MyLibraryPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ReadingListPage from './pages/ReadingListPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
@@ -32,6 +35,32 @@ function App() {
               element={
                 <ProtectedRoute>
                   <SpaceBookingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-library"
+              element={
+                <ProtectedRoute>
+                  <MyLibraryPage />
+                </ProtectedRoute>
+              }
+            />
+            {/* Librarians only */}
+            <Route path="/admin" element={<Navigate to="/admin/borrow-requests" replace />} />
+            <Route
+              path="/admin/borrow-requests"
+              element={
+                <ProtectedRoute role="LIBRARIAN">
+                  <AdminBorrowRequestsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/bookings"
+              element={
+                <ProtectedRoute role="LIBRARIAN">
+                  <AdminBookingsPage />
                 </ProtectedRoute>
               }
             />

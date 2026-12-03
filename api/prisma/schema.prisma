@@ -20,29 +20,32 @@ model Genre {
 
 // Book references Genre through the genreId foreign key (see README: Schema Decisions).
 model Book {
-  id            Int      @id @default(autoincrement())
-  title         String
-  author        String
-  isbn          String?  @unique
-  publishedYear Int?
-  totalCopies   Int      @default(1)
-  genreId       Int
-  genre         Genre    @relation(fields: [genreId], references: [id])
-  reviews       Review[]
-  readingList   ReadingListItem[]
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             Int               @id @default(autoincrement())
+  title          String
+  author         String
+  isbn           String?           @unique
+  publishedYear  Int?
+  totalCopies    Int               @default(1)
+  genreId        Int
+  genre          Genre             @relation(fields: [genreId], references: [id])
+  reviews        Review[]
+  readingList    ReadingListItem[]
+  borrowRequests BorrowRequest[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  name      String
-  password  String
-  role      Role     @default(PATRON)
-  reviews     Review[]
-  readingList ReadingListItem[]
-  createdAt   DateTime @default(now())
+  id             Int               @id @default(autoincrement())
+  email          String            @unique
+  name           String
+  password       String
+  role           Role              @default(PATRON)
+  reviews        Review[]
+  readingList    ReadingListItem[]
+  borrowRequests BorrowRequest[]
+  bookings       Booking[]
+  createdAt      DateTime          @default(now())
 }
 
 model Review {
@@ -76,6 +79,77 @@ enum ReadingStatus {
   WANT_TO_READ
   READING
   FINISHED
+}
+
+// ---- Borrowing ---------------------------------------------------------------
+
+// The lifecycle of a borrow request. Postgres rejects any other value.
+enum BorrowStatus {
+  REQUESTED // patron asked for the book
+  APPROVED // librarian approved; waiting for pickup
+  BORROWED // patron has the book (dueDate is set)
+  RETURNED // back on the shelf (fineAmount is final)
+  OVERDUE // still out after dueDate
+  CANCELLED // cancelled by the patron, or rejected by a librarian
+}
+
+model BorrowRequest {
+  id          Int          @id @default(autoincrement())
+  userId      Int
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Optional so the history survives if the book is later removed from the catalog
+  bookId      Int?
+  book        Book?        @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  // Snapshot of the book at request time: history shouldn't change if the catalog does
+  bookTitle   String
+  bookAuthor  String
+  status      BorrowStatus @default(REQUESTED)
+  requestDate DateTime     @default(now())
+  borrowedAt  DateTime?
+  dueDate     DateTime?
+  returnDate  DateTime?
+  // Always calculated by the server when the book is returned, never sent by a client
+  fineAmount  Float        @default(0)
+  note        String?
+  updatedAt   DateTime     @updatedAt
+
+  @@index([status])
+  @@index([userId])
+}
+
+// ---- Study spaces ------------------------------------------------------------
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Space {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  capacity  Int
+  features  String?
+  isActive  Boolean   @default(true)
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+}
+
+model Booking {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spaceId   Int
+  space     Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  date      DateTime      @db.Date
+  // "HH:MM" (24-hour, zero-padded), so comparing them as text compares the times
+  startTime String
+  endTime   String
+  purpose   String?
+  status    BookingStatus @default(CONFIRMED)
+  createdAt DateTime      @default(now())
+
+  @@index([spaceId, date])
+  @@index([userId])
 }
 
 enum Role {

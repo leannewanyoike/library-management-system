@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, errorMessage, isCanceled } from '../api/client.js'
 import BookCover from '../components/BookCover.jsx'
+import BorrowButton from '../components/BorrowButton.jsx'
 import ReadingListButton from '../components/ReadingListButton.jsx'
 
 function Stars({ rating }) {
@@ -108,8 +109,9 @@ function BookDetail() {
             {book.title}
           </h1>
           <p className="mt-2 text-lg text-stone-600">by {book.author}</p>
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap items-start gap-2">
             <ReadingListButton book={book} size="lg" />
+            <BorrowButton bookId={book.id} size="lg" />
           </div>
 
           {average && (

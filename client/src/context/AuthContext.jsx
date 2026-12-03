@@ -32,7 +32,9 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
 
   // Who the token belongs to, known immediately (before /users/profile answers)
-  const userId = token ? (decodeToken(token)?.sub ?? null) : null
+  const payload = token ? decodeToken(token) : null
+  const userId = payload?.sub ?? null
+  const role = payload?.role ?? null // 'PATRON' or 'LIBRARIAN'
 
   // Called by LoginPage and RegisterPage with the API's { accessToken, user } response
   const saveSession = useCallback((accessToken, newUser) => {
@@ -75,7 +77,7 @@ export function AuthProvider({ children }) {
     return () => api.interceptors.response.eject(id)
   }, [token, logout])
 
-  const value = { token, user, userId, isAuthenticated: !!token, saveSession, logout }
+  const value = { token, user, userId, role, isAuthenticated: !!token, saveSession, logout }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
