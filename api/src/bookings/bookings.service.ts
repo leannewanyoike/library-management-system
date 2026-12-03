@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { isPrismaError } from '../common/prisma-errors';
-import { type BookingStatus, Prisma } from '../generated/prisma/client';
+import { type BookingStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateBookingSlot } from './booking-rules';
 import { CreateBookingDto } from './dto/create-booking.dto';

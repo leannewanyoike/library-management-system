@@ -142,7 +142,7 @@ The same thinking applies to `Review`, which references both `Book` (`bookId`) a
 - **Copies are respected.** A request can only be approved while fewer than `totalCopies` copies are approved or out.
 - **No double bookings.** Before saving, `POST /bookings` runs `findFirst` for a confirmed booking in the same space and day where `existing.start < new.end AND existing.end > new.start`. That condition catches partial overlaps, not just identical slots, while back-to-back bookings (12:00-13:00 after 10:00-12:00) are allowed. The check and the insert run in one `SERIALIZABLE` transaction, so two people booking the same slot at the same instant can't both succeed (tested with 8 simultaneous requests: one 201, seven 409s).
 - **Admin routes reuse Week 2's guards.** `AdminBorrowRequestsController` (`api/src/borrow-requests/`) and `AdminBookingsController` (`api/src/bookings/`) each add `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles('LIBRARIAN')` once at the class level. No new security code was needed, and a unit test fails if either guard or the role tag is removed.
-- **Prisma 7 generator.** `schema.prisma` uses `provider = "prisma-client"`, the default in Prisma ORM 7 (`prisma-client-js` is deprecated as of v7), with the client generated into `src/generated/prisma`.
+- **Prisma Client.** `schema.prisma` uses `provider = "prisma-client-js"`, so `npx prisma generate` writes the client to `node_modules/@prisma/client` and the code imports it from `@prisma/client`. It connects through the `@prisma/adapter-pg` driver adapter.
 
 ## Prisma vs. a document database: one thing that felt different
 

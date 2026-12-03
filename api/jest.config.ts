@@ -17,12 +17,7 @@ const config: Config = {
   transform: {
     '^.+\\.(t|j)s$': 'ts-jest',
   },
-  moduleNameMapper: {
-    // The generated Prisma client (src/generated/prisma) imports its own files as
-    // './internal/class.js' (Node ESM style). Map those back to the .ts sources for Jest.
-    '^(\\.{1,2}/.*)\\.js$': '$1',
-    ...pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
-  },
+  moduleNameMapper: pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
   collectCoverageFrom: [
     'src/**/*.(t|j)s',
     'libs/**/*.(t|j)s',

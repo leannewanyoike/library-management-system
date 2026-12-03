@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { isPrismaError } from '../common/prisma-errors';
-import { ReadingStatus } from '../generated/prisma/client';
+import { ReadingStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddReadingListItemDto } from './dto/add-reading-list-item.dto';
 

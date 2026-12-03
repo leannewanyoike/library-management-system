@@ -1,4 +1,4 @@
-import type { Role } from '../generated/prisma/client';
+import type { Role } from '@prisma/client';
 
 // What we put inside the token when it's signed at login
 export interface JwtPayload {

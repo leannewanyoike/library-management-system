@@ -1,4 +1,4 @@
-import { Prisma } from '../generated/prisma/client';
+import { Prisma } from '@prisma/client';
 
 // Prisma error codes we translate into HTTP errors.
 // P2002 = unique constraint failed, P2003 = foreign key constraint failed,

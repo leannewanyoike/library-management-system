@@ -12,7 +12,7 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
-import { BorrowStatus } from '../generated/prisma/client';
+import { BorrowStatus } from '@prisma/client';
 import { BorrowRequestsService } from './borrow-requests.service';
 import { UpdateBorrowRequestDto } from './dto/update-borrow-request.dto';
 

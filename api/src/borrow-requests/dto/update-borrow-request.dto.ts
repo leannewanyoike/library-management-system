@@ -5,7 +5,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
-import { BorrowStatus } from '../../generated/prisma/client';
+import { BorrowStatus } from '@prisma/client';
 
 // PATCH /borrow-requests/:id  (librarians only)
 // There is deliberately no fineAmount field: the server always calculates the fine.

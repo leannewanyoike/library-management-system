@@ -1,6 +1,6 @@
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Role } from '../generated/prisma/client';
+import type { Role } from '@prisma/client';
 import { RolesGuard } from './roles.guard';
 
 function contextFor(user?: { userId: number; role: Role }): ExecutionContext {

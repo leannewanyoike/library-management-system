@@ -1,4 +1,4 @@
-import type { BorrowStatus } from '../generated/prisma/client';
+import type { BorrowStatus } from '@prisma/client';
 
 /**
  * Which status changes a librarian may make. Anything not listed is refused,

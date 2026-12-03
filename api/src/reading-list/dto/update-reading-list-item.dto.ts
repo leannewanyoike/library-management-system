@@ -1,5 +1,5 @@
 import { IsEnum } from 'class-validator';
-import { ReadingStatus } from '../../generated/prisma/client';
+import { ReadingStatus } from '@prisma/client';
 
 export class UpdateReadingListItemDto {
   @IsEnum(ReadingStatus)

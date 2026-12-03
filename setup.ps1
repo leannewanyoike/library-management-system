@@ -49,12 +49,12 @@ Step 'Building the app'                         { npm run build }
 Step 'Running the fine calculator unit test'    { npm test -- src/borrow-requests/fine-calculator.spec.ts }
 
 # library_api (the practice project) uses the same Neon database: keep its migration
-# history and schema in step, so its own Prisma commands don't report drift.
+# history in step, so its own Prisma commands don't report drift. (Only migrations are
+# copied: library_api keeps its own generator settings in its schema.prisma.)
 $practice = Join-Path (Split-Path $PSScriptRoot -Parent) 'library_api'
 if (Test-Path (Join-Path $practice 'prisma\migrations')) {
     Copy-Item -Recurse -Force (Join-Path $api 'prisma\migrations\*') (Join-Path $practice 'prisma\migrations')
-    Copy-Item -Force (Join-Path $api 'prisma\schema.prisma') (Join-Path $practice 'prisma\schema.prisma')
-    Write-Host "Synced migrations and schema to library_api (run 'npx prisma generate' there)" -ForegroundColor Yellow
+    Write-Host "Synced migrations to library_api" -ForegroundColor Yellow
 }
 
 # 3. React client

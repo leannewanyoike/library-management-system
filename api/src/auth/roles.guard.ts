@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Role } from '../generated/prisma/client';
+import type { Role } from '@prisma/client';
 import { ROLES_KEY } from './roles.decorator';
 import { AuthUser } from './jwt-payload';
 

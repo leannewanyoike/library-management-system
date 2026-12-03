@@ -4,11 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type {
-  BorrowRequest,
-  BorrowStatus,
-  Prisma,
-} from '../generated/prisma/client';
+import type { BorrowRequest, BorrowStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ACTIVE_STATUSES,

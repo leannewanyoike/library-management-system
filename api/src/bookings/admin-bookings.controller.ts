@@ -12,7 +12,7 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
-import { BookingStatus } from '../generated/prisma/client';
+import { BookingStatus } from '@prisma/client';
 import { isRealDate } from './booking-rules';
 import { BookingsService } from './bookings.service';
 
