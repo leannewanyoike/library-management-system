@@ -12,15 +12,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import type { AuthUser } from '../auth/jwt-payload';
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 import { AddReadingListItemDto } from './dto/add-reading-list-item.dto';
 import { MergeReadingListDto } from './dto/merge-reading-list.dto';
 import { UpdateReadingListItemDto } from './dto/update-reading-list-item.dto';
 import { ReadingListService } from './reading-list.service';
-
-type AuthenticatedRequest = Request & { user: AuthUser };
 
 // Every route works on the logged-in user's own list (the user id comes from the JWT)
 @Controller('reading-list')
