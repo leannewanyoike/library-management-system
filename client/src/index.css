@@ -7,3 +7,18 @@
 body {
   @apply bg-stone-50 text-stone-800 antialiased;
 }
+
+@layer base {
+  /* Keyboard users can always see where focus is. Inputs that draw their own
+     focus ring (outline-none + ring) are unaffected, because utilities win over base. */
+  :focus-visible {
+    outline: 2px solid var(--color-emerald-800);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
+  }
+}

@@ -4,6 +4,8 @@ import { api, errorMessage, isCanceled } from '../api/client.js'
 import BookCover from '../components/BookCover.jsx'
 import BorrowButton from '../components/BorrowButton.jsx'
 import ReadingListButton from '../components/ReadingListButton.jsx'
+import WaitlistButton from '../components/WaitlistButton.jsx'
+import { hasNoCopies } from '../api/waitlist.js'
 
 function Stars({ rating }) {
   return (
@@ -21,6 +23,7 @@ function BookDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [notFound, setNotFound] = useState(false)
+  const [retryCount, setRetryCount] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -43,7 +46,7 @@ function BookDetail() {
       })
 
     return () => controller.abort()
-  }, [id]) // re-fetch if the user navigates from one book to another
+  }, [id, retryCount]) // re-fetch if the user navigates to another book, or presses Try again
 
   const backLink = (
     <Link to="/" className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-emerald-800">
@@ -55,7 +58,8 @@ function BookDetail() {
     return (
       <div className="space-y-6">
         {backLink}
-        <div className="flex animate-pulse flex-col gap-8 sm:flex-row">
+        <div role="status" aria-busy="true" className="flex animate-pulse flex-col gap-8 sm:flex-row">
+          <span className="sr-only">Loading book...</span>
           <div className="aspect-[2/3] w-48 rounded-md bg-stone-200" />
           <div className="flex-1 space-y-3">
             <div className="h-8 w-2/3 rounded bg-stone-200" />
@@ -82,7 +86,16 @@ function BookDetail() {
     return (
       <div className="space-y-6">
         {backLink}
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">{error}</div>
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={() => setRetryCount((n) => n + 1)}
+            className="mt-4 rounded-lg bg-rose-700 px-3 py-1.5 text-white hover:bg-rose-800"
+          >
+            Try again
+          </button>
+        </div>
       </div>
     )
   }
@@ -111,7 +124,11 @@ function BookDetail() {
           <p className="mt-2 text-lg text-stone-600">by {book.author}</p>
           <div className="mt-4 flex flex-wrap items-start gap-2">
             <ReadingListButton book={book} size="lg" />
-            <BorrowButton bookId={book.id} size="lg" />
+            {hasNoCopies(book) ? (
+              <WaitlistButton book={book} />
+            ) : (
+              <BorrowButton bookId={book.id} size="lg" />
+            )}
           </div>
 
           {average && (
@@ -129,7 +146,11 @@ function BookDetail() {
             {book.totalCopies != null && (
               <>
                 <dt className="text-stone-500">Copies</dt>
-                <dd className="text-stone-800">{book.totalCopies}</dd>
+                <dd className="text-stone-800">
+                  {book.availableCopies != null
+                    ? `${book.availableCopies} of ${book.totalCopies} available`
+                    : book.totalCopies}
+                </dd>
               </>
             )}
           </dl>

@@ -7,7 +7,9 @@ function FormField({ label, id, error, hint, children }) {
       </label>
       <div className="mt-1">{children}</div>
       {error ? (
-        <p className="mt-1 text-xs text-rose-700">{error}</p>
+        <p role="alert" className="mt-1 text-xs text-rose-700">
+          {error}
+        </p>
       ) : (
         hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>
       )}

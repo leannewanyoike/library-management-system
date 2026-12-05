@@ -10,9 +10,10 @@ function BookGridSkeleton() {
   return (
     <div
       className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+      role="status"
       aria-busy="true"
-      aria-label="Loading books"
     >
+      <span className="sr-only">Loading books...</span>
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="animate-pulse rounded-xl border border-stone-200 bg-white p-3">
           <div className="aspect-[2/3] rounded-md bg-stone-200" />
