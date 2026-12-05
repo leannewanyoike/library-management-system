@@ -6,7 +6,9 @@ import {
 } from '@nestjs/common';
 import { isPrismaError } from '../common/prisma-errors';
 import { Prisma } from '@prisma/client';
+import { ACTIVE_STATUSES } from '../borrow-requests/borrow-status';
 import { PrismaService } from '../prisma/prisma.service';
+import { summarizeAvailability } from './availability';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
 
@@ -94,6 +96,34 @@ export class BooksService {
     });
     if (!book) throw new NotFoundException(`Book ${id} not found`);
     return book;
+  }
+
+  /**
+   * Public: how many copies of a book can be borrowed right now. Uses the same
+   * statuses as the borrow-request service, so the catalog and the checkout
+   * rules can never disagree about what counts as "in use".
+   */
+  async findAvailability(id: number) {
+    const book = await this.prisma.book.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        title: true,
+        author: true,
+        totalCopies: true,
+        borrowRequests: {
+          where: { status: { in: ACTIVE_STATUSES } },
+          select: { status: true, dueDate: true },
+        },
+      },
+    });
+    if (!book) throw new NotFoundException(`Book ${id} not found`);
+
+    const { borrowRequests, totalCopies, ...details } = book;
+    return {
+      ...details,
+      ...summarizeAvailability(totalCopies, borrowRequests),
+    };
   }
 
   async create(dto: CreateBookDto) {

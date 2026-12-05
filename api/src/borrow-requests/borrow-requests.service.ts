@@ -190,6 +190,19 @@ export class BorrowRequestsService {
   }
 
   /**
+   * Move every BORROWED request whose due date has passed to OVERDUE.
+   * Idempotent: running it again updates nothing. Librarians can call it from
+   * the dashboard, and it can also be wired to a scheduled job.
+   */
+  async markOverdue(now = new Date()) {
+    const result = await this.prisma.borrowRequest.updateMany({
+      where: { status: 'BORROWED', dueDate: { lt: now } },
+      data: { status: 'OVERDUE' },
+    });
+    return { updated: result.count, checkedAt: now };
+  }
+
+  /**
    * Adds two read-only fields for the UI: whether a borrowed book is past due, and the
    * fine it has built up so far. The stored fineAmount is only set when it's returned.
    */
