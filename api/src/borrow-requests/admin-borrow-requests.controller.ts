@@ -2,10 +2,13 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseEnumPipe,
   ParseIntPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -36,6 +39,14 @@ export class AdminBorrowRequestsController {
     status?: BorrowStatus,
   ) {
     return this.borrowRequestsService.findAll(status);
+  }
+
+  // POST /admin/borrow-requests/sync-overdue
+  // Marks every BORROWED request past its due date as OVERDUE. Safe to repeat.
+  @Post('sync-overdue')
+  @HttpCode(HttpStatus.OK)
+  syncOverdue() {
+    return this.borrowRequestsService.markOverdue();
   }
 
   // PATCH /admin/borrow-requests/:id  { "status": "RETURNED" }

@@ -47,6 +47,12 @@ export class BooksController {
     });
   }
 
+  // Public: copies free / reserved / on loan, and when the next one is due back
+  @Get(':id/availability')
+  findAvailability(@Param('id', ParseIntPipe) id: number) {
+    return this.booksService.findAvailability(id);
+  }
+
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.booksService.findOne(id);

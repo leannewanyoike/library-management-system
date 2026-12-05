@@ -13,8 +13,10 @@ library-management-system/
     ├── src/prisma/          PrismaService / PrismaModule shared across the app
     ├── src/auth/            register/login, JwtStrategy, JwtAuthGuard, @Roles + RolesGuard
     ├── src/books/           Books CRUD with filtering, search and pagination
+    ├── src/reviews/         Review CRUD, ratings and per-book summaries
     ├── src/genres/          Genres CRUD
     ├── src/users/           GET /users/profile
+    ├── src/admin/           Librarian dashboard statistics
     └── .env.example         template for DATABASE_URL and JWT_SECRET
 client/                      React catalog (Vite + Tailwind): see client/README.md
 docs/
@@ -66,6 +68,11 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 | GET | `/users/profile` | Any logged-in user (Bearer token) |
 | GET | `/books?genreId=&search=&page=&limit=&sort=&order=` | Public. `search` matches title or author; `limit` defaults to 10 (max 100); `sort` is `title` or `author`, `order` is `asc` or `desc`. |
 | GET | `/books/:id` | Public |
+| GET | `/books/:id/availability` | Public: copies free / reserved / on loan, pending requests and the next due date |
+| GET | `/books/:bookId/reviews?page=&limit=&sort=` | Public: paginated reviews with average, count and 1–5 star distribution; `sort` is `newest`, `oldest`, `highest` or `lowest` |
+| POST | `/books/:bookId/reviews` | Logged-in user: `{ rating, comment? }`; 409 if they already reviewed that book |
+| GET | `/reviews/mine` | Logged-in user: their own reviews, with the book they reviewed |
+| PATCH / DELETE | `/reviews/:id` | The review's author or a LIBRARIAN |
 | POST / PATCH / DELETE | `/books`, `/books/:id` | LIBRARIAN only |
 | GET | `/genres`, `/genres/:id` | Public |
 | GET / DELETE | `/reading-list` | Logged-in user: get or clear **their own** list |
@@ -80,9 +87,11 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 | POST | `/bookings` | Logged-in user: `{ spaceId, date, startTime, endTime, purpose? }`; 409 if it overlaps a confirmed booking |
 | GET | `/bookings/mine`, PATCH `/bookings/:id/cancel` | Logged-in user: their bookings / cancel one |
 | GET | `/admin/borrow-requests?status=` | LIBRARIAN |
+| POST | `/admin/borrow-requests/sync-overdue` | LIBRARIAN: mark every borrowed book past its due date as OVERDUE (safe to repeat) |
 | PATCH | `/admin/borrow-requests/:id` | LIBRARIAN (same rules as `PATCH /borrow-requests/:id`) |
 | GET | `/admin/bookings?date=&status=` | LIBRARIAN |
 | PATCH | `/admin/bookings/:id/cancel` | LIBRARIAN |
+| GET | `/admin/stats` | LIBRARIAN: catalog, membership, circulation, fines, bookings and top requested books |
 | POST | `/reading-list/merge` | Logged-in user: merge a guest's list `{ items: [{ bookId, status }] }`; books already saved keep their status, unknown books are skipped |
 | POST / PATCH / DELETE | `/genres`, `/genres/:id` | LIBRARIAN only |
 
@@ -90,7 +99,7 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 
 **How a protected request is checked:** `JwtAuthGuard` verifies the Bearer token with `JWT_SECRET` and `JwtStrategy.validate()` puts `{ userId, role }` on `req.user`. `RolesGuard` then reads the roles attached by `@Roles('LIBRARIAN')` (via `Reflector`) and compares them with `req.user.role`. No token: 401. Wrong role: 403.
 
-**Errors** use Nest's built-in exceptions: invalid body or query 400, missing record 404, duplicate ISBN/email/genre name 409, deleting a genre that still has books 409.
+**Errors** use Nest's built-in exceptions: invalid body or query 400, missing record 404, duplicate ISBN/email/genre name/review 409, deleting a genre that still has books 409.
 
 To try every endpoint, import `docs/postman_collection.json` into Postman and run the collection. The login requests save tokens into collection variables automatically.
 
@@ -143,6 +152,14 @@ The same thinking applies to `Review`, which references both `Book` (`bookId`) a
 - **No double bookings.** Before saving, `POST /bookings` runs `findFirst` for a confirmed booking in the same space and day where `existing.start < new.end AND existing.end > new.start`. That condition catches partial overlaps, not just identical slots, while back-to-back bookings (12:00-13:00 after 10:00-12:00) are allowed. The check and the insert run in one `SERIALIZABLE` transaction, so two people booking the same slot at the same instant can't both succeed (tested with 8 simultaneous requests: one 201, seven 409s).
 - **Admin routes reuse Week 2's guards.** `AdminBorrowRequestsController` (`api/src/borrow-requests/`) and `AdminBookingsController` (`api/src/bookings/`) each add `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles('LIBRARIAN')` once at the class level. No new security code was needed, and a unit test fails if either guard or the role tag is removed.
 - **Prisma Client.** `schema.prisma` uses `provider = "prisma-client-js"`, so `npx prisma generate` writes the client to `node_modules/@prisma/client` and the code imports it from `@prisma/client`. It connects through the `@prisma/adapter-pg` driver adapter.
+
+### Week 6: reviews, availability and dashboard stats
+
+- **Reviews have their own API now.** The `Review` model was already in the schema, but until now it was only read through `GET /books/:id`. `POST /books/:bookId/reviews` adds one, and `PATCH`/`DELETE /reviews/:id` let the author (or a librarian moderating the catalog) change or remove it. The `@@unique([userId, bookId])` constraint is what turns a second review into a 409 instead of a duplicate row.
+- **Review summaries are computed by the database.** `GET /books/:bookId/reviews` uses `groupBy` for the 1–5 star distribution and average, so the client never has to fetch every review just to show a rating.
+- **Availability is a first-class query.** `GET /books/:id/availability` reuses the same `ACTIVE_STATUSES` list as the borrow-request service: `APPROVED` copies are reserved for pickup, `BORROWED`/`OVERDUE` copies are out, and `REQUESTED` rows are counted separately because they don't hold a copy yet. The result also includes the next due date. Keeping the status list in one place means the catalog can't say a copy is free when checkout would refuse it.
+- **Overdue is explicit and idempotent.** `POST /admin/borrow-requests/sync-overdue` moves every `BORROWED` request whose `dueDate` has passed to `OVERDUE`. It is safe to run repeatedly and can be called by a cron job or from the librarian dashboard; `GET /admin/stats` also counts late `BORROWED` rows live, so the dashboard is correct even before a sync.
+- **One dashboard request instead of a dozen.** `GET /admin/stats` returns catalog size, membership, active/overdue loans, pending and approved requests, fines charged, today's and upcoming bookings, and the five most requested books. The queries run in parallel with `Promise.all`; `topBooks` is a `groupBy` over borrow requests rather than a full scan in application code.
 
 ## Prisma vs. a document database: one thing that felt different
 
