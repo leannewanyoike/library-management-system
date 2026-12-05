@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, errorMessage, isCanceled } from '../api/client.js'
 import StatusBadge from '../components/StatusBadge.jsx'
-import WaitlistSection from '../components/WaitlistSection.jsx'
 import { formatDate, formatDay, formatMoney, localDate } from '../lib/format.js'
+import MyReviewsSection from '../components/MyReviewsSection.jsx'
 
 // The patron's own borrow requests and study space bookings
 function MyLibraryPage() {
@@ -49,11 +49,7 @@ function MyLibraryPage() {
     )
   }
   if (!requests || !bookings) {
-    return (
-      <div role="status" aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200/60">
-        <span className="sr-only">Loading your library...</span>
-      </div>
-    )
+    return <div className="h-40 animate-pulse rounded-xl bg-stone-200/60" aria-busy="true" />
   }
 
   const today = localDate()
@@ -65,7 +61,7 @@ function MyLibraryPage() {
     <div className="space-y-10">
       <div>
         <h1 className="font-serif text-3xl font-semibold tracking-tight text-stone-900">My library</h1>
-        <p className="mt-1 text-stone-500">Your borrow requests and study space bookings.</p>
+        <p className="mt-1 text-stone-500">Your borrow requests, study space bookings and reviews.</p>
       </div>
 
       <section className="space-y-3">
@@ -191,7 +187,7 @@ function MyLibraryPage() {
         )}
       </section>
 
-      <WaitlistSection />
+      <MyReviewsSection />
     </div>
   )
 }

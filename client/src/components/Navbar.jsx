@@ -2,6 +2,7 @@ import { startTransition } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useReadingList } from '../context/ReadingListContext.jsx'
+import useOfferWaiting from '../hooks/useOfferWaiting.js'
 
 const navClass = ({ isActive }) =>
   `whitespace-nowrap rounded-lg px-3 py-1.5 transition ${
@@ -13,6 +14,7 @@ function Navbar() {
   const { readingList } = useReadingList()
   const { user, role, isAuthenticated, logout } = useAuth()
   const navigate = useNavigate()
+  const offerWaiting = useOfferWaiting()
   const count = readingList.length
 
   const handleLogout = () => {
@@ -43,7 +45,7 @@ function Navbar() {
           <NavLink to="/" end className={navClass}>
             Browse
           </NavLink>
-          <NavLink to="/reading-list" className={navClass} aria-label={`Reading list, ${count} books`}>
+          <NavLink to="/reading-list" className={navClass} aria-label={`Reading list, ${count} ${count === 1 ? 'book' : 'books'}`}>
             Reading list
             <span
               data-testid="reading-list-count"
@@ -60,6 +62,13 @@ function Navbar() {
           {isAuthenticated && (
             <NavLink to="/my-library" className={navClass}>
               My library
+              {offerWaiting && (
+                <span
+                  role="img"
+                  aria-label="A copy is waiting for you"
+                  className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-500 align-middle"
+                />
+              )}
             </NavLink>
           )}
           {role === 'LIBRARIAN' && (
