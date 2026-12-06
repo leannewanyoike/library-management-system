@@ -9,7 +9,9 @@ const formatExpiry = (iso) =>
 
 // The "Waitlist" section of the My library page. Offers are highlighted, because
 // the patron has a limited time to accept.
-function WaitlistSection() {
+// `onChange` runs after the patron accepts, declines or leaves, so the page can
+// reload anything that changed with it (accepting creates a borrow request).
+function WaitlistSection({ onChange }) {
   const [reloadKey, setReloadKey] = useState(0)
   const [result, setResult] = useState({ key: null, entries: [], error: null, unavailable: false })
   const [message, setMessage] = useState(null)
@@ -45,6 +47,7 @@ function WaitlistSection() {
       await action(entryId)
       setMessage(successMessage)
       setReloadKey((k) => k + 1)
+      onChange?.()
     } catch (err) {
       setActionError(errorMessage(err))
     } finally {
@@ -162,7 +165,9 @@ function WaitlistSection() {
 
       {!loading && !result.error && recent.length > 0 && (
         <details className="text-sm text-stone-600">
-          <summary className="cursor-pointer">Recent waitlist activity</summary>
+          <summary className="cursor-pointer select-none font-medium text-emerald-800 hover:underline">
+            Show recent waitlist activity ({recent.length})
+          </summary>
           <ul className="mt-2 space-y-1">
             {recent.map((entry) => (
               <li key={entry.id} className="flex items-center gap-2">
