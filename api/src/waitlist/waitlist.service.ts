@@ -157,7 +157,7 @@ export class WaitlistService {
     });
   }
 
-  /** R7: accepting a live offer creates the normal borrow request. */
+  /** R7: accepting a live offer creates an APPROVED borrow request that holds the copy for pickup. */
   async accept(userId: number, id: number, now = new Date()) {
     return this.runSerializable(async (tx) => {
       const found = await tx.waitlistEntry.findUnique({
@@ -200,13 +200,17 @@ export class WaitlistService {
         );
       }
 
+      // APPROVED, not REQUESTED: a REQUESTED borrow request doesn't hold a copy,
+      // so a patron who never queued could be approved first and take it.
+      // APPROVED keeps the copy set aside for this patron until pickup.
       const borrowRequest = await tx.borrowRequest.create({
         data: {
           userId,
           bookId: entry.bookId,
           bookTitle: entry.book.title,
           bookAuthor: entry.book.author,
-          status: 'REQUESTED',
+          status: 'APPROVED',
+          note: 'From the waitlist',
         },
       });
       const updated = await tx.waitlistEntry.update({

@@ -109,4 +109,42 @@ describe('WaitlistService', () => {
     ).resolves.toBeNull();
     expect(tx.waitlistEntry.findFirst).not.toHaveBeenCalled();
   });
+
+  it('R7: accepting an offer creates an APPROVED request, so the copy stays held', async () => {
+    const { service, tx } = setup();
+    const now = new Date('2026-12-06T09:00:00Z');
+    const offered = {
+      id: 12,
+      userId: 7,
+      bookId: 1,
+      status: 'OFFERED',
+      offerExpiresAt: new Date('2026-12-08T09:00:00Z'),
+      book: { id: 1, title: 'Atomic Habits', author: 'James Clear' },
+    };
+    tx.waitlistEntry.findMany.mockResolvedValue([]); // no expired offers
+    tx.waitlistEntry.findUnique.mockResolvedValue(offered);
+    tx.borrowRequest.findFirst.mockResolvedValue(null);
+    tx.borrowRequest.create.mockResolvedValue({ id: 40, status: 'APPROVED' });
+    tx.waitlistEntry.update.mockResolvedValue({
+      ...offered,
+      status: 'FULFILLED',
+    });
+
+    const result = await service.accept(7, 12, now);
+
+    // A REQUESTED request would not hold the copy: a patron who never queued
+    // could be approved first and take it.
+    expect(tx.borrowRequest.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        userId: 7,
+        bookId: 1,
+        status: 'APPROVED',
+      }),
+    });
+    expect(tx.waitlistEntry.update).toHaveBeenCalledWith({
+      where: { id: 12 },
+      data: { status: 'FULFILLED' },
+    });
+    expect(result.borrowRequest.status).toBe('APPROVED');
+  });
 });
