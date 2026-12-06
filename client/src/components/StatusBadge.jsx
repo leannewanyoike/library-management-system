@@ -6,6 +6,11 @@ const STYLES = {
   RETURNED: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
   CANCELLED: 'bg-stone-100 text-stone-600 ring-stone-200',
   CONFIRMED: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  WAITING: 'bg-sky-50 text-sky-800 ring-sky-200',
+  OFFERED: 'bg-amber-50 text-amber-800 ring-amber-200',
+  FULFILLED: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  DECLINED: 'bg-stone-100 text-stone-600 ring-stone-200',
+  EXPIRED: 'bg-stone-100 text-stone-600 ring-stone-200',
 }
 
 function StatusBadge({ status, overdue = false }) {

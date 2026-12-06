@@ -7,6 +7,7 @@ import BookDetail from './pages/BookDetail.jsx'
 import HomePage from './pages/HomePage.jsx'
 import AdminBookingsPage from './pages/admin/AdminBookingsPage.jsx'
 import AdminBorrowRequestsPage from './pages/admin/AdminBorrowRequestsPage.jsx'
+import AdminWaitlistPage from './pages/admin/AdminWaitlistPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyLibraryPage from './pages/MyLibraryPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -61,6 +62,14 @@ function App() {
               element={
                 <ProtectedRoute role="LIBRARIAN">
                   <AdminBookingsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/waitlist"
+              element={
+                <ProtectedRoute role="LIBRARIAN">
+                  <AdminWaitlistPage />
                 </ProtectedRoute>
               }
             />

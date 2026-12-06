@@ -17,6 +17,9 @@ function AdminNav() {
         <NavLink to="/admin/bookings" className={tab}>
           Space bookings
         </NavLink>
+        <NavLink to="/admin/waitlist" className={tab}>
+          Waitlist
+        </NavLink>
       </nav>
     </div>
   )
