@@ -4,13 +4,13 @@ A full-stack library app where patrons search the catalog, keep a reading list, 
 
 **Live app:** https://library-management-system-one-eta-80.vercel.app
 **Live API:** https://library-management-api-tpi5.onrender.com
-**Demo video:** TODO(Emmanuel): link the recording
+<!-- REVIEW(Emmanuel): add the line below once the demo is recorded.
+**Demo video:** <link>
+-->
 
 > The API runs on Render's free plan and sleeps after about 15 minutes idle. The first request after a quiet spell can take up to a minute; after that it is fast.
 
 ## Why this project: SDG 4 and SDG 10
-
-<!-- TODO(Emmanuel): check this framing with the team and make it your own words. -->
 
 - **SDG 4, Quality Education:** students can find a book, see whether a copy is free, borrow it and reserve a quiet study space, all from a phone.
 - **SDG 10, Reduced Inequalities:** popular books are scarce. The waitlist gives every patron a fair, first-come, first-served place in line, instead of the copy going to whoever happens to check at the right moment. Fines are calculated by the server, the same way for everyone.
@@ -31,27 +31,30 @@ A full-stack library app where patrons search the catalog, keep a reading list, 
 - Write, edit and delete your own reviews (one per book) 
 
 **Librarians**
-- Add, edit and delete books and genres through the API (no admin screen for this yet) <!-- TODO(Emmanuel): drop the bracket if an admin books page is added -->
+- Add, edit and delete books and genres through the API (no admin screen for this yet)
 - Approve, lend, return or cancel borrow requests; fines are calculated on return (KES 10 per day late)
 - See and cancel study-space bookings
 - See the waitlist queue for each book
-- A dashboard with library statistics 
+- Library statistics through the API (`GET /admin/stats`): catalog, members, loans, overdue, fines, bookings and the most requested books
 
 ## Screenshots
 
-<!-- TODO(Emmanuel): Josephine adds the images to docs/screenshots/. Check the file names match. -->
+<!-- REVIEW(Emmanuel/Josephine): Josephine adds the images to docs/screenshots/ with these names, then remove this comment's opening and closing lines so the table shows.
 
-| Catalog | Book detail |
+| Catalog | Book detail with reviews |
 |---|---|
 | ![Catalog](docs/screenshots/catalog.png) | ![Book detail](docs/screenshots/book-detail.png) |
 
-| My library | Study-space booking |
+| My library with a waitlist offer | Study-space booking |
 |---|---|
 | ![My library](docs/screenshots/my-library.png) | ![Booking form](docs/screenshots/booking.png) |
 
-| Librarian: borrow requests | Phone view |
+| Librarian: waitlist queues | Phone view |
 |---|---|
-| ![Admin borrow requests](docs/screenshots/admin-borrow-requests.png) | ![Phone view](docs/screenshots/mobile.png) |
+| ![Admin waitlist](docs/screenshots/admin-waitlist.png) | ![Phone view](docs/screenshots/mobile.png) |
+-->
+
+Screenshots are being added; meanwhile, try the [live app](https://library-management-system-one-eta-80.vercel.app) with the demo accounts below.
 
 ## Tech stack
 
@@ -124,17 +127,20 @@ npm run test:e2e      # e2e tests with Supertest against a test database (never 
 npm run test:cov      # unit tests with a coverage report
 ```
 
-The riskiest logic, and where it is tested: <!-- TODO(Emmanuel): update from Simon's TESTING.md -->
+The riskiest logic, and where it is tested:
 
 | Risk | Tested by |
 |---|---|
 | Wrong fine for a late return | `fine-calculator.spec.ts`, `due-date.spec.ts` |
 | Illegal borrow status jumps (e.g. REQUESTED to RETURNED) | `borrow-status.spec.ts` |
-| Overlapping study-space bookings | `booking-rules.spec.ts`, bookings e2e (Simon) |
-| Patrons reaching librarian routes | `admin-borrow-requests.controller.spec.ts`, auth e2e (Simon) |
-| Waitlist skipping someone or offering one copy twice | waitlist unit and e2e tests (Backend Lead, Simon) |
+| Overlapping study-space bookings | `booking-rules.spec.ts` |
+| Patrons reaching librarian routes | `admin-borrow-requests.controller.spec.ts` (borrow, booking and waitlist admin controllers), `roles.guard.spec.ts`, `e2e-auth-and-roles.e2e-spec.ts` (Simon: 401 without a token, 403 for a patron) |
+| Password guessing on login | `e2e-auth-and-roles.e2e-spec.ts` (Simon: 429 after 5 attempts a minute) |
+| Waitlist skipping someone or offering one copy twice | `waitlist-rules.spec.ts`, `waitlist.service.spec.ts` (queue order, 48-hour offers, an accepted offer holding the copy) |
+| Copies shown as free when they're reserved, on loan or offered | `availability.spec.ts` |
+| Someone editing or deleting another person's review | `review-rules.spec.ts` (only the author or a librarian) |
 
-Every pull request runs lint, unit tests, e2e tests and both builds in GitHub Actions; `main` only accepts PRs whose checks pass and that a teammate approved. Full details: [TESTING.md](TESTING.md).
+Every pull request into `main` runs lint, unit tests, e2e tests against a throwaway Postgres database, and both builds in GitHub Actions (`.github/workflows/ci.yml`). How to run the tests against the QA database: [api/TESTING.md](api/TESTING.md).
 
 ## Deployment
 
@@ -271,4 +277,4 @@ In a document database such as MongoDB, the natural move would be to embed the g
 | Simon | QA Lead |
 | Lianne | Deployment & DevOps Lead |
 
-What each of us built: [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
+The app started from Lianne's Weeks 1–5 project; the Week 6 work above was built by the team. What each of us built: [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
