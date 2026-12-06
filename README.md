@@ -38,9 +38,6 @@ A full-stack library app where patrons search the catalog, keep a reading list, 
 - Library statistics through the API (`GET /admin/stats`): catalog, members, loans, overdue, fines, bookings and the most requested books
 
 ## Screenshots
-
-<!-- REVIEW(Emmanuel/Josephine): Josephine adds the images to docs/screenshots/ with these names, then remove this comment's opening and closing lines so the table shows.
-
 | Catalog | Book detail with reviews |
 |---|---|
 | ![Catalog](docs/screenshots/catalog.png) | ![Book detail](docs/screenshots/book-detail.png) |
@@ -51,8 +48,7 @@ A full-stack library app where patrons search the catalog, keep a reading list, 
 
 | Librarian: waitlist queues | Phone view |
 |---|---|
-| ![Admin waitlist](docs/screenshots/admin-waitlist.png) | ![Phone view](docs/screenshots/mobile.png) |
--->
+| ![Admin waitlist](docs/screenshots/admin-waitlist.png) | ![Phone view](docs/screenshots/mobile.png) 
 
 Screenshots are being added; meanwhile, try the [live app](https://library-management-system-one-eta-80.vercel.app) with the demo accounts below.
 
