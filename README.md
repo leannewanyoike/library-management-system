@@ -4,9 +4,7 @@ A full-stack library app where patrons search the catalog, keep a reading list, 
 
 **Live app:** https://library-management-system-one-eta-80.vercel.app
 **Live API:** https://library-management-api-tpi5.onrender.com
-<!-- REVIEW(Emmanuel): add the line below once the demo is recorded.
-**Demo video:** <link>
--->
+**Demo video:** https://drive.google.com/file/d/1v3zTNIh3eAZhVsrRinLsOC-tyrM_MMoq/view?usp=sharing
 
 > The API runs on Render's free plan and sleeps after about 15 minutes idle. The first request after a quiet spell can take up to a minute; after that it is fast.
 
