@@ -10,8 +10,6 @@ A full-stack library app where patrons search the catalog, keep a reading list, 
 
 ## Why this project: SDG 4 and SDG 10
 
-<!-- TODO(Emmanuel): check this framing with the team and make it your own words. -->
-
 - **SDG 4, Quality Education:** students can find a book, see whether a copy is free, borrow it and reserve a quiet study space, all from a phone.
 - **SDG 10, Reduced Inequalities:** popular books are scarce. The waitlist gives every patron a fair, first-come, first-served place in line, instead of the copy going to whoever happens to check at the right moment. Fines are calculated by the server, the same way for everyone.
 
@@ -31,27 +29,25 @@ A full-stack library app where patrons search the catalog, keep a reading list, 
 - Write, edit and delete your own reviews (one per book) 
 
 **Librarians**
-- Add, edit and delete books and genres through the API (no admin screen for this yet) <!-- TODO(Emmanuel): drop the bracket if an admin books page is added -->
+- Add, edit and delete books and genres through the API (no admin screen for this yet)
 - Approve, lend, return or cancel borrow requests; fines are calculated on return (KES 10 per day late)
 - See and cancel study-space bookings
 - See the waitlist queue for each book
-- A dashboard with library statistics 
+- Library statistics through the API (`GET /admin/stats`): catalog, members, loans, overdue, fines, bookings and the most requested books
 
 ## Screenshots
 
-<!-- TODO(Emmanuel): Josephine adds the images to docs/screenshots/. Check the file names match. -->
-
-| Catalog | Book detail |
+| Catalog | Book detail with reviews |
 |---|---|
 | ![Catalog](docs/screenshots/catalog.png) | ![Book detail](docs/screenshots/book-detail.png) |
 
-| My library | Study-space booking |
+| My library: loans, fines and bookings | Study-space booking |
 |---|---|
 | ![My library](docs/screenshots/my-library.png) | ![Booking form](docs/screenshots/booking.png) |
 
-| Librarian: borrow requests | Phone view |
+| Librarian: waitlist queues | Phone view |
 |---|---|
-| ![Admin borrow requests](docs/screenshots/admin-borrow-requests.png) | ![Phone view](docs/screenshots/mobile.png) |
+| ![Admin waitlist](docs/screenshots/admin-waitlist.png) | ![Phone view](docs/screenshots/mobile.png) |
 
 ## Tech stack
 
@@ -68,7 +64,7 @@ A full-stack library app where patrons search the catalog, keep a reading list, 
 library-management-system/
 ├── api/          NestJS API: src/ (one folder per feature), prisma/ (schema, migrations, seed), test/ (e2e)
 ├── client/       React app: pages/, components/, context/ (auth, reading list), api/client.js
-├── docs/         Postman collection, waitlist spec, team kits, screenshots
+├── docs/         Postman collection, waitlist spec, screenshots
 ├── scripts/      smoke-test.mjs: checks the live deployment
 └── .github/      CI workflow
 ```
@@ -124,17 +120,20 @@ npm run test:e2e      # e2e tests with Supertest against a test database (never 
 npm run test:cov      # unit tests with a coverage report
 ```
 
-The riskiest logic, and where it is tested: <!-- TODO(Emmanuel): update from Simon's TESTING.md -->
+The riskiest logic, and where it is tested:
 
 | Risk | Tested by |
 |---|---|
 | Wrong fine for a late return | `fine-calculator.spec.ts`, `due-date.spec.ts` |
 | Illegal borrow status jumps (e.g. REQUESTED to RETURNED) | `borrow-status.spec.ts` |
-| Overlapping study-space bookings | `booking-rules.spec.ts`, bookings e2e (Simon) |
-| Patrons reaching librarian routes | `admin-borrow-requests.controller.spec.ts`, auth e2e (Simon) |
-| Waitlist skipping someone or offering one copy twice | waitlist unit and e2e tests (Backend Lead, Simon) |
+| Overlapping study-space bookings | `booking-rules.spec.ts` |
+| Patrons reaching librarian routes | `admin-borrow-requests.controller.spec.ts` (borrow, booking and waitlist admin controllers), `roles.guard.spec.ts`, `e2e-auth-and-roles.e2e-spec.ts` (Simon: 401 without a token, 403 for a patron) |
+| Password guessing on login | `e2e-auth-and-roles.e2e-spec.ts` (Simon: 429 after 5 attempts a minute) |
+| Waitlist skipping someone or offering one copy twice | `waitlist-rules.spec.ts`, `waitlist.service.spec.ts` (queue order, 48-hour offers, an accepted offer holding the copy) |
+| Copies shown as free when they're reserved, on loan or offered | `availability.spec.ts` |
+| Someone editing or deleting another person's review | `review-rules.spec.ts` (only the author or a librarian) |
 
-Every pull request runs lint, unit tests, e2e tests and both builds in GitHub Actions; `main` only accepts PRs whose checks pass and that a teammate approved. Full details: [TESTING.md](TESTING.md).
+Every pull request into `main` runs lint, unit tests, e2e tests against a throwaway Postgres database, and both builds in GitHub Actions (`.github/workflows/ci.yml`). How to run the tests against the QA database: [api/TESTING.md](api/TESTING.md).
 
 ## Deployment
 
@@ -238,17 +237,17 @@ The same thinking applies to `Review`, which references both `Book` (`bookId`) a
 - **`isbn` is optional but unique.** Not every item has an ISBN, but no two books can share one.
 - **The connection string is never committed.** It lives in `.env` (git-ignored). `.env.example` shows the expected shape with a placeholder.
 
-### Week 5: borrowing, bookings and fines
+### Week 5: Borrowing, bookings and fines
 
 - **Status enums.** `BorrowStatus` (REQUESTED, APPROVED, BORROWED, RETURNED, OVERDUE, CANCELLED) and `BookingStatus` (CONFIRMED, CANCELLED) are Postgres enums, so a typo like `'Returned'` is rejected by both TypeScript and the database instead of silently breaking a filter. The allowed status changes live in one place (`borrow-status.ts`), so a request can't jump from REQUESTED straight to RETURNED.
 - **Snapshot of the book.** A `BorrowRequest` copies `bookTitle` and `bookAuthor` when it's created. It's a historical record: editing or deleting the catalog entry later must not change what was borrowed. That's also why `bookId` is optional with `onDelete: SetNull`, unlike `Review`, which cascades.
 - **Fines are calculated on the server.** When a librarian marks a book RETURNED, the service calls the pure `calculateFine(dueDate, returnDate, ratePerDay)` with the stored due date and the server's clock (KES 10 per day by default, `FINE_RATE_PER_DAY` in `.env`). The DTO has no `fineAmount` field, and `whitelist: true` strips one if a client sends it. Books are due by 23:59 library time on their due day, so "3 days late" always means 3 days' fine.
 - **Copies are respected.** A request can only be approved while fewer than `totalCopies` copies are approved or out.
 - **No double bookings.** Before saving, `POST /bookings` runs `findFirst` for a confirmed booking in the same space and day where `existing.start < new.end AND existing.end > new.start`. That condition catches partial overlaps, not just identical slots, while back-to-back bookings (12:00-13:00 after 10:00-12:00) are allowed. The check and the insert run in one `SERIALIZABLE` transaction, so two people booking the same slot at the same instant can't both succeed (tested with 8 simultaneous requests: one 201, seven 409s).
-- **Admin routes reuse Week 2's guards.** `AdminBorrowRequestsController` (`api/src/borrow-requests/`) and `AdminBookingsController` (`api/src/bookings/`) each add `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles('LIBRARIAN')` once at the class level. No new security code was needed, and a unit test fails if either guard or the role tag is removed.
+- **Admin routes reuse the existing auth guards.** `AdminBorrowRequestsController` (`api/src/borrow-requests/`) and `AdminBookingsController` (`api/src/bookings/`) each add `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles('LIBRARIAN')` once at the class level. No new security code was needed, and a unit test fails if either guard or the role tag is removed.
 - **Prisma Client.** `schema.prisma` uses `provider = "prisma-client-js"`, so `npx prisma generate` writes the client to `node_modules/@prisma/client` and the code imports it from `@prisma/client`. It connects through the `@prisma/adapter-pg` driver adapter.
 
-### Week 6: book waitlist (advanced feature)
+### Week 6: Book waitlist (advanced feature)
 
 - **First-come, first-served.** When every copy of a book is out, reserved or already offered to someone, a patron can join the waitlist (`POST /waitlist`). The entry records the queue order (`createdAt`, then `id`) and `GET /waitlist/mine` returns the patron's live position.
 - **A freed copy is offered for 48 hours.** Returning a `BORROWED` request, or cancelling an `APPROVED` pickup, calls `WaitlistService.offerNext(tx, bookId)` inside the same transaction. The first `WAITING` entry becomes `OFFERED`; declining or expiry passes the copy to the next patron.
@@ -261,14 +260,19 @@ The same thinking applies to `Review`, which references both `Book` (`bookId`) a
 
 In a document database such as MongoDB, the natural move would be to embed the genre (or even the reviews) inside each book document and read everything back in one query. Prisma made us design the **relationships first**. Every link needs a foreign-key field *and* a relation field on both sides (`genreId` + `genre` on `Book`, `books Book[]` on `Genre`). Related data never comes back unless we ask for it with `include`. That felt stricter and more verbose at first. In return, the database enforces consistency that a document store would leave to application code, and every query result is fully typed. Changing the shape of the data also means writing a migration rather than just saving documents with a new shape, which is extra work but leaves a clear history of every schema change.
 
+## Future improvements
+
+- **Pay fines online.** Add payment gateways so patrons can settle fines in the app, by card or with M-Pesa.
+- **Where it can be used.** Libraries deploying in Kenya, where M-Pesa is the everyday way to pay.
+
 ## Team
 
 | Member | Role |
 |---|---|
 | Emmanuel | Team Lead / PM |
-| Stephen | Backend Lead |
+| Steve | Backend Lead |
 | Josephine | Frontend Lead |
 | Simon | QA Lead |
-| Lianne | Deployment & DevOps Lead |
+| Lilian | Deployment & DevOps Lead |
 
-What each of us built: [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
+The app started from Lilian's Weeks 1–5 project; the Week 6 work above was built by the team. What each of us built: [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
