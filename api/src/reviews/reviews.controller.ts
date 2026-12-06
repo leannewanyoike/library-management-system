@@ -11,13 +11,10 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import type { AuthUser } from '../auth/jwt-payload';
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 import { UpdateReviewDto } from './dto/update-review.dto';
 import { ReviewsService } from './reviews.service';
-
-type AuthenticatedRequest = Request & { user: AuthUser };
 
 // Routes that act on a review by its own id. Every route needs a logged-in user;
 // the service decides whether that user is the author (or a librarian).

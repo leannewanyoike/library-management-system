@@ -11,13 +11,10 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import type { AuthUser } from '../auth/jwt-payload';
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { ReviewSort, ReviewsService } from './reviews.service';
-
-type AuthenticatedRequest = Request & { user: AuthUser };
 
 // Public list + logged-in create, nested under the book they belong to.
 @Controller('books/:bookId/reviews')
