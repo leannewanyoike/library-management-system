@@ -8,7 +8,7 @@ Each entry describes what that person personally built. Commit history and pull 
 - Reviewed the team's branches and pull requests, and kept the docs consistent with what is merged. <!-- TODO: confirm -->
 - Wrote this contributions log and the peer-facing documentation. <!-- TODO: add anything else you built -->
 
-## Stephen: Backend Lead
+## Steve: Backend Lead
 All of the work below was merged in PR #1 (`feat/backend-push`).
 - Built the reviews API in `api/src/reviews/` (controllers, service, module, DTOs, and the rating rules in `review-rules.ts` with unit tests).
 - Built the book availability logic in `api/src/books/availability.ts`, with unit tests (`availability.spec.ts`).
