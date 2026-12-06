@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 // P2025 = record to update/delete not found.
 export function isPrismaError(
   error: unknown,
-  code: 'P2002' | 'P2003' | 'P2025',
+  code: 'P2002' | 'P2003' | 'P2025' | 'P2034',
 ): error is Prisma.PrismaClientKnownRequestError {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError && error.code === code

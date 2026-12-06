@@ -67,8 +67,8 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 | POST | `/auth/login` | Public. Rate-limited to 5 attempts per minute. |
 | GET | `/users/profile` | Any logged-in user (Bearer token) |
 | GET | `/books?genreId=&search=&page=&limit=&sort=&order=` | Public. `search` matches title or author; `limit` defaults to 10 (max 100); `sort` is `title` or `author`, `order` is `asc` or `desc`. |
-| GET | `/books/:id` | Public |
-| GET | `/books/:id/availability` | Public: copies free / reserved / on loan, pending requests and the next due date |
+| GET | `/books/:id` | Public; includes `availableCopies` and `waitlistCount` so the UI can pick the right button |
+| GET | `/books/:id/availability` | Public: copies free / reserved / on loan, pending requests, waitlist count and the next due date |
 | GET | `/books/:bookId/reviews?page=&limit=&sort=` | Public: paginated reviews with average, count and 1–5 star distribution; `sort` is `newest`, `oldest`, `highest` or `lowest` |
 | POST | `/books/:bookId/reviews` | Logged-in user: `{ rating, comment? }`; 409 if they already reviewed that book |
 | GET | `/reviews/mine` | Logged-in user: their own reviews, with the book they reviewed |
@@ -82,6 +82,12 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 | GET | `/borrow-requests/mine` | Logged-in user: their requests, with `isOverdue` and `accruedFine` |
 | PATCH | `/borrow-requests/:id/cancel` | Logged-in user: cancel their own request before pickup |
 | PATCH | `/borrow-requests/:id` | LIBRARIAN: `{ status, dueDate?, note? }`; returning a late book calculates `fineAmount` |
+| POST | `/waitlist` | Logged-in user: join `{ bookId }`; only when every copy is in use, otherwise 409 |
+| GET | `/waitlist/mine` | Logged-in user: their queue entries, with queue position or a live 48-hour offer |
+| DELETE | `/waitlist/:id` | Logged-in user: leave the queue (`204`) |
+| POST | `/waitlist/:id/accept` | Logged-in user: accept an offer; creates a normal `REQUESTED` borrow request |
+| POST | `/waitlist/:id/decline` | Logged-in user: decline an offer; the copy goes to the next patron |
+| GET | `/admin/waitlist?bookId=` | LIBRARIAN: ordered queue per book, with patron name and email |
 | GET | `/spaces` | Public: study spaces for the booking form |
 | GET | `/bookings/availability?spaceId=&date=` | Public: times already taken that day |
 | POST | `/bookings` | Logged-in user: `{ spaceId, date, startTime, endTime, purpose? }`; 409 if it overlaps a confirmed booking |
@@ -160,6 +166,14 @@ The same thinking applies to `Review`, which references both `Book` (`bookId`) a
 - **Availability is a first-class query.** `GET /books/:id/availability` reuses the same `ACTIVE_STATUSES` list as the borrow-request service: `APPROVED` copies are reserved for pickup, `BORROWED`/`OVERDUE` copies are out, and `REQUESTED` rows are counted separately because they don't hold a copy yet. The result also includes the next due date. Keeping the status list in one place means the catalog can't say a copy is free when checkout would refuse it.
 - **Overdue is explicit and idempotent.** `POST /admin/borrow-requests/sync-overdue` moves every `BORROWED` request whose `dueDate` has passed to `OVERDUE`. It is safe to run repeatedly and can be called by a cron job or from the librarian dashboard; `GET /admin/stats` also counts late `BORROWED` rows live, so the dashboard is correct even before a sync.
 - **One dashboard request instead of a dozen.** `GET /admin/stats` returns catalog size, membership, active/overdue loans, pending and approved requests, fines charged, today's and upcoming bookings, and the five most requested books. The queries run in parallel with `Promise.all`; `topBooks` is a `groupBy` over borrow requests rather than a full scan in application code.
+
+### Week 7: book waitlist
+
+- **First-come, first-served.** When every copy of a book is out, reserved or already offered to someone, a patron can join the waitlist (`POST /waitlist`). The entry records the queue order (`createdAt`, then `id`) and `GET /waitlist/mine` returns the patron's live position.
+- **A freed copy is offered for 48 hours.** Returning a `BORROWED` request, or cancelling an `APPROVED` pickup, calls `WaitlistService.offerNext(tx, bookId)` inside the same transaction. The first `WAITING` entry becomes `OFFERED`; accepting creates a normal `REQUESTED` borrow request, while declining or expiry passes the copy to the next patron.
+- **Offers hold a copy.** `availableCopies` subtracts both `APPROVED`/`BORROWED`/`OVERDUE` requests and `OFFERED` waitlist entries, and the librarian's approve check does the same. A copy can't be promised to two people.
+- **Expiry is lazy but never skipped.** Every waitlist read or write expires overdue offers and passes each copy on, so no cron job is required. Joining, offering and accepting run in `SERIALIZABLE` transactions; a Prisma `P2034` becomes a 409 "Please try again".
+- **Same guards as the rest of the admin area.** `GET /admin/waitlist` reuses `JwtAuthGuard` + `RolesGuard` with `@Roles('LIBRARIAN')`, and the under-the-hood rules are covered by unit tests in `api/src/waitlist/`.
 
 ## Prisma vs. a document database: one thing that felt different
 
