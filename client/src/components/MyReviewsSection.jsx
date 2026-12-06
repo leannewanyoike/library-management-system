@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage, isCanceled } from '../api/client.js'
+import { getMyReviews } from '../api/review.js'
+import { Stars } from './StarRating.jsx'
 
 // "My reviews" on the My library page. Editing happens on each book's page.
 function MyReviewsSection() {

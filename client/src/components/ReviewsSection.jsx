@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { errorMessage, isCanceled } from '../api/client.js'
-import { createReview, deleteReview, getBookReviews, getMyReviews, updateReview } from '../api/review.js'
+import { createReview, deleteReview, getBookReviews, getMyReviews, updateReview } from '../api/reviews.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import Pagination from './Pagination.jsx'
 import ReviewForm from './ReviewForm.jsx'
