@@ -11,13 +11,10 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import type { AuthUser } from '../auth/jwt-payload';
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 import { CreateWaitlistEntryDto } from './dto/create-waitlist-entry.dto';
 import { WaitlistService } from './waitlist.service';
-
-type AuthenticatedRequest = Request & { user: AuthUser };
 
 // Every route works on the logged-in patron's own waitlist entries.
 @Controller('waitlist')

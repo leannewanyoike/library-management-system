@@ -1,11 +1,7 @@
 import { Controller, Get, Req, UseGuards } from '@nestjs/common';
-import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import type { AuthUser } from '../auth/jwt-payload';
+import type { AuthenticatedRequest } from '../auth/authenticated-request';
 import { UsersService } from './users.service';
-
-// After JwtAuthGuard runs, Passport puts JwtStrategy.validate()'s result on req.user
-type AuthenticatedRequest = Request & { user: AuthUser };
 
 @Controller('users')
 export class UsersController {
