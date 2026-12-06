@@ -124,15 +124,15 @@ npm run test:e2e      # e2e tests with Supertest against a test database (never 
 npm run test:cov      # unit tests with a coverage report
 ```
 
-The riskiest logic, and where it is tested: <!-- TODO(Emmanuel): update from Liane's TESTING.md -->
+The riskiest logic, and where it is tested: <!-- TODO(Emmanuel): update from Simon's TESTING.md -->
 
 | Risk | Tested by |
 |---|---|
 | Wrong fine for a late return | `fine-calculator.spec.ts`, `due-date.spec.ts` |
 | Illegal borrow status jumps (e.g. REQUESTED to RETURNED) | `borrow-status.spec.ts` |
-| Overlapping study-space bookings | `booking-rules.spec.ts`, bookings e2e (Liane) |
-| Patrons reaching librarian routes | `admin-borrow-requests.controller.spec.ts`, auth e2e (Liane) |
-| Waitlist skipping someone or offering one copy twice | waitlist unit and e2e tests (Backend Lead, Liane) |
+| Overlapping study-space bookings | `booking-rules.spec.ts`, bookings e2e (Simon) |
+| Patrons reaching librarian routes | `admin-borrow-requests.controller.spec.ts`, auth e2e (Simon) |
+| Waitlist skipping someone or offering one copy twice | waitlist unit and e2e tests (Backend Lead, Simon) |
 
 Every pull request runs lint, unit tests, e2e tests and both builds in GitHub Actions; `main` only accepts PRs whose checks pass and that a teammate approved. Full details: [TESTING.md](TESTING.md).
 
