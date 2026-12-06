@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, errorMessage, isCanceled } from '../api/client.js'
 import StatusBadge from '../components/StatusBadge.jsx'
+import WaitlistSection from '../components/WaitlistSection.jsx'
 import { formatDate, formatDay, formatMoney, localDate } from '../lib/format.js'
 import MyReviewsSection from '../components/MyReviewsSection.jsx'
 
@@ -49,7 +50,11 @@ function MyLibraryPage() {
     )
   }
   if (!requests || !bookings) {
-    return <div className="h-40 animate-pulse rounded-xl bg-stone-200/60" aria-busy="true" />
+    return (
+      <div role="status" aria-busy="true" className="h-40 animate-pulse rounded-xl bg-stone-200/60">
+        <span className="sr-only">Loading your library...</span>
+      </div>
+    )
   }
 
   const today = localDate()
@@ -187,6 +192,7 @@ function MyLibraryPage() {
         )}
       </section>
 
+      <WaitlistSection />
       <MyReviewsSection />
     </div>
   )
