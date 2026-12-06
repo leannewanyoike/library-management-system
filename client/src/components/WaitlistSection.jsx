@@ -118,7 +118,7 @@ function WaitlistSection() {
                   type="button"
                   disabled={expired || busyId === entry.id}
                   onClick={() =>
-                    run(entry.id, acceptOffer, 'Offer accepted. A librarian will review your borrow request.')
+                    run(entry.id, acceptOffer, 'Offer accepted. Your copy is set aside: collect it from the library desk.')
                   }
                   className="rounded-lg bg-emerald-800 px-4 py-2 text-sm text-white hover:bg-emerald-900 disabled:opacity-60"
                 >
