@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { errorMessage, isCanceled } from '../api/client.js'
+import { api, errorMessage, isCanceled } from '../api/client.js'
 import { getMyWaitlist, joinWaitlist, leaveWaitlist, MOCK } from '../api/waitlist.js'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const ACTIVE = ['WAITING', 'OFFERED']
+// Borrow statuses that mean the patron already has (or is about to have) this book
+const OPEN_REQUEST = {
+  REQUESTED: 'Requested: waiting for a librarian',
+  APPROVED: 'On hold for you: collect it from the library desk',
+  BORROWED: 'You have this book',
+  OVERDUE: 'You have this book (overdue)',
+}
 const sizes = { lg: 'px-4 py-2 text-sm', sm: 'px-2.5 py-1 text-xs' }
 
 // Shown on the book page instead of "Request to borrow" when every copy is out.
@@ -13,6 +20,7 @@ function WaitlistButton({ book, size = 'lg' }) {
   const { isAuthenticated } = useAuth()
   const location = useLocation()
   const [entry, setEntry] = useState(null)
+  const [openRequest, setOpenRequest] = useState(null)
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -21,13 +29,18 @@ function WaitlistButton({ book, size = 'lg' }) {
   const count = (book.waitlistCount ?? (MOCK ? 3 : 0)) + joinedDelta
   const look = sizes[size] ?? sizes.lg
 
-  // Am I already in line for this book?
+  // Am I already in line for this book, or do I already have it (for example
+  // after accepting an offer)? Then joining would only be refused.
   useEffect(() => {
     if (!isAuthenticated) return
     const controller = new AbortController()
-    getMyWaitlist(controller.signal)
-      .then((list) => {
+    Promise.all([
+      getMyWaitlist(controller.signal),
+      api.get('/borrow-requests/mine', { signal: controller.signal }).then((res) => res.data),
+    ])
+      .then(([list, requests]) => {
         setEntry(list.find((e) => e.book.id === book.id && ACTIVE.includes(e.status)) ?? null)
+        setOpenRequest(requests.find((r) => r.bookId === book.id && OPEN_REQUEST[r.status]) ?? null)
       })
       .catch((err) => {
         if (!isCanceled(err)) setError(errorMessage(err))
@@ -83,6 +96,16 @@ function WaitlistButton({ book, size = 'lg' }) {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (openRequest && !entry) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1 rounded-full bg-sky-50 font-medium text-sky-800 ${look}`}
+      >
+        ✓ {OPEN_REQUEST[openRequest.status]}
+      </span>
+    )
   }
 
   return (
