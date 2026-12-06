@@ -13,6 +13,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ReadingListModule } from './reading-list/reading-list.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { UsersModule } from './users/users.module';
+import { WaitlistModule } from './waitlist/waitlist.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -35,6 +36,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UsersModule,
     ReadingListModule,
     BorrowRequestsModule,
+    WaitlistModule,
     BookingsModule,
     ReviewsModule,
     AdminModule,

@@ -27,14 +27,14 @@ A full-stack library app where patrons search the catalog, keep a reading list, 
 - Register and log in (JWT); the reading list syncs to the account, with statuses Want to read, Reading, Finished
 - Request to borrow a book; see due dates, overdue status and fines in **My library**
 - Book a study space for a date and time, with taken slots shown and double bookings refused
-- Waitlist for books whose copies are all out: join, see your place in line, accept or decline when a copy is offered<!-- TODO(Emmanuel): confirm once the waitlist is merged, or mark "in progress" -->
+- Waitlist for books whose copies are all out: join, see your place in line, accept or decline when a copy is offered
 - Write, edit and delete your own reviews (one per book) 
 
 **Librarians**
 - Add, edit and delete books and genres through the API (no admin screen for this yet) <!-- TODO(Emmanuel): drop the bracket if an admin books page is added -->
 - Approve, lend, return or cancel borrow requests; fines are calculated on return (KES 10 per day late)
 - See and cancel study-space bookings
-- See the waitlist queue for each book<!-- TODO(Emmanuel): confirm once merged -->
+- See the waitlist queue for each book
 - A dashboard with library statistics 
 
 ## Screenshots
@@ -156,8 +156,8 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 | POST | `/auth/login` | Public. Rate-limited to 5 attempts per minute. |
 | GET | `/users/profile` | Any logged-in user (Bearer token) |
 | GET | `/books?genreId=&search=&page=&limit=&sort=&order=` | Public. `search` matches title or author; `limit` defaults to 10 (max 100); `sort` is `title` or `author`, `order` is `asc` or `desc`. |
-| GET | `/books/:id` | Public |
-| GET | `/books/:id/availability` | Public: copies free / reserved / on loan, pending requests and the next due date |
+| GET | `/books/:id` | Public; includes `availableCopies` and `waitlistCount` so the UI can pick the right button |
+| GET | `/books/:id/availability` | Public: copies free / reserved / on loan, pending requests, waitlist count and the next due date |
 | GET | `/books/:bookId/reviews?page=&limit=&sort=` | Public: paginated reviews with average, count and 1-5 star distribution; `sort` is `newest`, `oldest`, `highest` or `lowest` |
 | POST | `/books/:bookId/reviews` | Logged-in user: `{ rating, comment? }`; 409 if they already reviewed that book |
 | GET | `/reviews/mine` | Logged-in user: their own reviews, with the book they reviewed |
@@ -171,6 +171,12 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 | GET | `/borrow-requests/mine` | Logged-in user: their requests, with `isOverdue` and `accruedFine` |
 | PATCH | `/borrow-requests/:id/cancel` | Logged-in user: cancel their own request before pickup |
 | PATCH | `/borrow-requests/:id` | LIBRARIAN: `{ status, dueDate?, note? }`; returning a late book calculates `fineAmount` |
+| POST | `/waitlist` | Logged-in user: join `{ bookId }`; only when every copy is in use, otherwise 409 |
+| GET | `/waitlist/mine` | Logged-in user: their queue entries, with queue position or a live 48-hour offer |
+| DELETE | `/waitlist/:id` | Logged-in user: leave the queue (`204`) |
+| POST | `/waitlist/:id/accept` | Logged-in user: accept an offer; creates an `APPROVED` borrow request that holds the copy for pickup |
+| POST | `/waitlist/:id/decline` | Logged-in user: decline an offer; the copy goes to the next patron |
+| GET | `/admin/waitlist?bookId=` | LIBRARIAN: ordered queue per book, with patron name and email |
 | GET | `/spaces` | Public: study spaces for the booking form |
 | GET | `/bookings/availability?spaceId=&date=` | Public: times already taken that day |
 | POST | `/bookings` | Logged-in user: `{ spaceId, date, startTime, endTime, purpose? }`; 409 if it overlaps a confirmed booking |
@@ -179,6 +185,7 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 | PATCH | `/admin/borrow-requests/:id` | LIBRARIAN (same rules as `PATCH /borrow-requests/:id`) |
 | GET | `/admin/bookings?date=&status=` | LIBRARIAN |
 | PATCH | `/admin/bookings/:id/cancel` | LIBRARIAN |
+| GET | `/admin/stats` | LIBRARIAN: catalog, membership, circulation, fines, bookings and the most requested books |
 | POST | `/reading-list/merge` | Logged-in user: merge a guest's list `{ items: [{ bookId, status }] }`; books already saved keep their status, unknown books are skipped |
 | POST / PATCH / DELETE | `/genres`, `/genres/:id` | LIBRARIAN only |
 
@@ -190,7 +197,6 @@ Seeded accounts: `librarian@library.dev` / `librarian123` (LIBRARIAN) and `patro
 
 To try every endpoint, import `docs/postman_collection.json` into Postman and run the collection. The login requests save tokens into collection variables automatically.
 
-<!-- TODO(Emmanuel): add the waitlist routes from docs/waitlist-spec.md once they are merged. -->
 
 ## Design decisions
 
@@ -241,6 +247,15 @@ The same thinking applies to `Review`, which references both `Book` (`bookId`) a
 - **No double bookings.** Before saving, `POST /bookings` runs `findFirst` for a confirmed booking in the same space and day where `existing.start < new.end AND existing.end > new.start`. That condition catches partial overlaps, not just identical slots, while back-to-back bookings (12:00-13:00 after 10:00-12:00) are allowed. The check and the insert run in one `SERIALIZABLE` transaction, so two people booking the same slot at the same instant can't both succeed (tested with 8 simultaneous requests: one 201, seven 409s).
 - **Admin routes reuse Week 2's guards.** `AdminBorrowRequestsController` (`api/src/borrow-requests/`) and `AdminBookingsController` (`api/src/bookings/`) each add `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles('LIBRARIAN')` once at the class level. No new security code was needed, and a unit test fails if either guard or the role tag is removed.
 - **Prisma Client.** `schema.prisma` uses `provider = "prisma-client-js"`, so `npx prisma generate` writes the client to `node_modules/@prisma/client` and the code imports it from `@prisma/client`. It connects through the `@prisma/adapter-pg` driver adapter.
+
+### Week 6: book waitlist (advanced feature)
+
+- **First-come, first-served.** When every copy of a book is out, reserved or already offered to someone, a patron can join the waitlist (`POST /waitlist`). The entry records the queue order (`createdAt`, then `id`) and `GET /waitlist/mine` returns the patron's live position.
+- **A freed copy is offered for 48 hours.** Returning a `BORROWED` request, or cancelling an `APPROVED` pickup, calls `WaitlistService.offerNext(tx, bookId)` inside the same transaction. The first `WAITING` entry becomes `OFFERED`; declining or expiry passes the copy to the next patron.
+- **Accepting keeps the copy.** Accepting creates an `APPROVED` borrow request (note "From the waitlist"), which holds the copy until pickup. A `REQUESTED` request would not hold it, so a patron who never queued could be approved first.
+- **Offers hold a copy.** `availableCopies` subtracts both `APPROVED`/`BORROWED`/`OVERDUE` requests and `OFFERED` waitlist entries, and the librarian's approve check does the same. A copy can't be promised to two people.
+- **Expiry is lazy but never skipped.** Every waitlist read or write expires overdue offers and passes each copy on, so no cron job is required. Joining, offering and accepting run in `SERIALIZABLE` transactions; a Prisma `P2034` becomes a 409 "Please try again".
+- **Same guards as the rest of the admin area.** `GET /admin/waitlist` reuses `JwtAuthGuard` + `RolesGuard` with `@Roles('LIBRARIAN')`, and the rules are covered by unit tests in `api/src/waitlist/`.
 
 ### Prisma vs. a document database
 

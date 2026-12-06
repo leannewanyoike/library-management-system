@@ -47,6 +47,18 @@ describe('summarizeAvailability', () => {
     expect(result.nextDueDate).toEqual(dueSoon);
   });
 
+  it('counts OFFERED waitlist copies as in use', () => {
+    const result = summarizeAvailability(
+      2,
+      [{ status: 'BORROWED', dueDate: dueSoon }],
+      1,
+    );
+
+    expect(result.onLoanCopies).toBe(1);
+    expect(result.availableCopies).toBe(0);
+    expect(result.isAvailable).toBe(false);
+  });
+
   it('never reports negative availability if totalCopies was lowered', () => {
     const result = summarizeAvailability(1, [
       { status: 'BORROWED', dueDate: dueSoon },

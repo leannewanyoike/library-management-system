@@ -92,10 +92,33 @@ export class BooksService {
       include: {
         genre: true,
         reviews: { include: { user: { select: { id: true, name: true } } } },
+        borrowRequests: {
+          where: { status: { in: ACTIVE_STATUSES } },
+          select: { status: true, dueDate: true },
+        },
+        waitlist: {
+          where: { status: { in: ['WAITING', 'OFFERED'] } },
+          select: { status: true },
+        },
       },
     });
     if (!book) throw new NotFoundException(`Book ${id} not found`);
-    return book;
+
+    const { borrowRequests, waitlist, ...details } = book;
+    const offeredCopies = waitlist.filter(
+      (entry) => entry.status === 'OFFERED',
+    ).length;
+    const waitlistCount = waitlist.filter(
+      (entry) => entry.status === 'WAITING',
+    ).length;
+    const { availableCopies } = summarizeAvailability(
+      book.totalCopies,
+      borrowRequests,
+      offeredCopies,
+    );
+
+    // The two fields the book page needs to choose "Request" or "Join waitlist".
+    return { ...details, availableCopies, waitlistCount };
   }
 
   /**
@@ -115,14 +138,26 @@ export class BooksService {
           where: { status: { in: ACTIVE_STATUSES } },
           select: { status: true, dueDate: true },
         },
+        waitlist: {
+          where: { status: { in: ['WAITING', 'OFFERED'] } },
+          select: { status: true },
+        },
       },
     });
     if (!book) throw new NotFoundException(`Book ${id} not found`);
 
-    const { borrowRequests, totalCopies, ...details } = book;
+    const { borrowRequests, waitlist, totalCopies, ...details } = book;
+    const offeredCopies = waitlist.filter(
+      (entry) => entry.status === 'OFFERED',
+    ).length;
+    const waitlistCount = waitlist.filter(
+      (entry) => entry.status === 'WAITING',
+    ).length;
+
     return {
       ...details,
-      ...summarizeAvailability(totalCopies, borrowRequests),
+      ...summarizeAvailability(totalCopies, borrowRequests, offeredCopies),
+      waitlistCount,
     };
   }
 

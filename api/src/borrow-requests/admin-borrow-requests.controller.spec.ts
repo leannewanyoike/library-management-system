@@ -5,12 +5,14 @@ import { RolesGuard } from '../auth/roles.guard';
 import { AdminBookingsController } from '../bookings/admin-bookings.controller';
 import { AdminBorrowRequestsController } from './admin-borrow-requests.controller';
 import { BorrowRequestsService } from './borrow-requests.service';
+import { AdminWaitlistController } from '../waitlist/admin-waitlist.controller';
 
 // The admin routes must stay locked to librarians. These tests fail if someone
 // removes a guard or the @Roles('LIBRARIAN') tag from either admin controller.
 describe.each([
   ['AdminBorrowRequestsController', AdminBorrowRequestsController],
   ['AdminBookingsController', AdminBookingsController],
+  ['AdminWaitlistController', AdminWaitlistController],
 ])('%s', (_name, controller) => {
   it('runs JwtAuthGuard first, then RolesGuard', () => {
     expect(Reflect.getMetadata(GUARDS_METADATA, controller)).toEqual([

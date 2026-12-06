@@ -153,7 +153,7 @@ async function main() {
   // Empty every table AND restart the id counters, so ids are the same after every
   // seed (books 1-16, genres 1-4, spaces 1-5), which keeps Postman requests predictable.
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "Booking", "BorrowRequest", "Space", "ReadingListItem", "Review", "Book", "Genre", "User" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "Booking", "WaitlistEntry", "BorrowRequest", "Space", "ReadingListItem", "Review", "Book", "Genre", "User" RESTART IDENTITY CASCADE',
   );
 
   // Each genre is created once; its books are created through the relation,

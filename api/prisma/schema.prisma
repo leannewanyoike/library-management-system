@@ -33,6 +33,7 @@ model Book {
   reviews        Review[]
   readingList    ReadingListItem[]
   borrowRequests BorrowRequest[]
+  waitlist       WaitlistEntry[]
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 }
@@ -46,6 +47,7 @@ model User {
   reviews        Review[]
   readingList    ReadingListItem[]
   borrowRequests BorrowRequest[]
+  waitlist       WaitlistEntry[]
   bookings       Booking[]
   createdAt      DateTime          @default(now())
 }
@@ -116,6 +118,36 @@ model BorrowRequest {
   updatedAt   DateTime     @updatedAt
 
   @@index([status])
+  @@index([userId])
+}
+
+// ---- Waitlist ----------------------------------------------------------------
+
+// First-come, first-served queue for a book whose copies are all in use.
+// An OFFERED entry holds a copy for 48 hours; expiry is checked lazily whenever
+// the book's waitlist is read or written.
+enum WaitlistStatus {
+  WAITING // in the queue
+  OFFERED // a copy is held for them until offerExpiresAt
+  FULFILLED // they accepted; a borrow request was created
+  DECLINED // they turned the offer down
+  EXPIRED // the offer ran out
+  CANCELLED // they left the queue
+}
+
+model WaitlistEntry {
+  id             Int            @id @default(autoincrement())
+  bookId         Int
+  book           Book           @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  userId         Int
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status         WaitlistStatus @default(WAITING)
+  createdAt      DateTime       @default(now()) // queue order: createdAt, then id
+  offeredAt      DateTime?
+  offerExpiresAt DateTime?
+  updatedAt      DateTime       @updatedAt
+
+  @@index([bookId, status, createdAt])
   @@index([userId])
 }
 
