@@ -244,17 +244,17 @@ The same thinking applies to `Review`, which references both `Book` (`bookId`) a
 - **`isbn` is optional but unique.** Not every item has an ISBN, but no two books can share one.
 - **The connection string is never committed.** It lives in `.env` (git-ignored). `.env.example` shows the expected shape with a placeholder.
 
-### Week 5: borrowing, bookings and fines
+### Week 5: Borrowing, bookings and fines
 
 - **Status enums.** `BorrowStatus` (REQUESTED, APPROVED, BORROWED, RETURNED, OVERDUE, CANCELLED) and `BookingStatus` (CONFIRMED, CANCELLED) are Postgres enums, so a typo like `'Returned'` is rejected by both TypeScript and the database instead of silently breaking a filter. The allowed status changes live in one place (`borrow-status.ts`), so a request can't jump from REQUESTED straight to RETURNED.
 - **Snapshot of the book.** A `BorrowRequest` copies `bookTitle` and `bookAuthor` when it's created. It's a historical record: editing or deleting the catalog entry later must not change what was borrowed. That's also why `bookId` is optional with `onDelete: SetNull`, unlike `Review`, which cascades.
 - **Fines are calculated on the server.** When a librarian marks a book RETURNED, the service calls the pure `calculateFine(dueDate, returnDate, ratePerDay)` with the stored due date and the server's clock (KES 10 per day by default, `FINE_RATE_PER_DAY` in `.env`). The DTO has no `fineAmount` field, and `whitelist: true` strips one if a client sends it. Books are due by 23:59 library time on their due day, so "3 days late" always means 3 days' fine.
 - **Copies are respected.** A request can only be approved while fewer than `totalCopies` copies are approved or out.
 - **No double bookings.** Before saving, `POST /bookings` runs `findFirst` for a confirmed booking in the same space and day where `existing.start < new.end AND existing.end > new.start`. That condition catches partial overlaps, not just identical slots, while back-to-back bookings (12:00-13:00 after 10:00-12:00) are allowed. The check and the insert run in one `SERIALIZABLE` transaction, so two people booking the same slot at the same instant can't both succeed (tested with 8 simultaneous requests: one 201, seven 409s).
-- **Admin routes reuse Week 2's guards.** `AdminBorrowRequestsController` (`api/src/borrow-requests/`) and `AdminBookingsController` (`api/src/bookings/`) each add `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles('LIBRARIAN')` once at the class level. No new security code was needed, and a unit test fails if either guard or the role tag is removed.
+- **Admin routes reuse the existing auth guards.** `AdminBorrowRequestsController` (`api/src/borrow-requests/`) and `AdminBookingsController` (`api/src/bookings/`) each add `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles('LIBRARIAN')` once at the class level. No new security code was needed, and a unit test fails if either guard or the role tag is removed.
 - **Prisma Client.** `schema.prisma` uses `provider = "prisma-client-js"`, so `npx prisma generate` writes the client to `node_modules/@prisma/client` and the code imports it from `@prisma/client`. It connects through the `@prisma/adapter-pg` driver adapter.
 
-### Week 6: book waitlist (advanced feature)
+### Week 6: Book waitlist (advanced feature)
 
 - **First-come, first-served.** When every copy of a book is out, reserved or already offered to someone, a patron can join the waitlist (`POST /waitlist`). The entry records the queue order (`createdAt`, then `id`) and `GET /waitlist/mine` returns the patron's live position.
 - **A freed copy is offered for 48 hours.** Returning a `BORROWED` request, or cancelling an `APPROVED` pickup, calls `WaitlistService.offerNext(tx, bookId)` inside the same transaction. The first `WAITING` entry becomes `OFFERED`; declining or expiry passes the copy to the next patron.
