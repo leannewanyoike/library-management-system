@@ -16,11 +16,11 @@ Every merge to `main` redeploys both automatically: Render and Vercel each watch
 
    | Setting | Value |
    |---------|-------|
-   | Root directory | `api` |
+   | Root directory | `api` (only changes under `api/` trigger a new API deploy; client-only merges redeploy Vercel only) |
    | Runtime | Node (version 24.x, picked up from `"engines"` in `api/package.json`) |
    | Region | Frankfurt (EU Central), the closest Render region to the Neon database |
-   | Build command | `npm ci && npx prisma generate && npm run build` |
-   | Start command | `npx prisma migrate deploy && npm run start:prod` |
+   | Build command | `npm install && npx prisma generate && npm run build` |
+   | Start command | `npx prisma migrate deploy && node dist/main.js` |
    | Plan | Free |
 
 2. **Environment variables** (Render > Environment):
@@ -35,7 +35,7 @@ Every merge to `main` redeploys both automatically: Render and Vercel each watch
 
 3. `prisma migrate deploy` runs on every start, so new migrations in `main` are applied when the service restarts. It only applies migrations, never resets data. The demo data was loaded once with `npx prisma db seed` from a laptop pointed at the Neon database.
 
-   Migrations applied in production so far: `init`, `add_total_copies`, `add_reading_list`, `borrowing_and_bookings` and `add_waitlist` (PR #5). After a merge that adds a migration, check the Render logs for `All migrations have been successfully applied`.
+   Migrations applied in production so far: `init`, `add_total_copies`, `add_reading_list`, `borrowing_and_bookings` and `add_waitlist` (PR #5). After a merge that adds a migration, check the Render logs for `All migrations have been successfully applied`. For example, the PR #5 deploy (6 Dec, 14:50) logged `Applying migration 20261206090000_add_waitlist`, and later deploys log `No pending migrations to apply`.
 
 ## Client on Vercel
 
