@@ -272,7 +272,7 @@ In a document database such as MongoDB, the natural move would be to embed the g
 | Member | Role |
 |---|---|
 | Emmanuel | Team Lead / PM |
-| Stephen | Backend Lead |
+| Steve | Backend Lead |
 | Josephine | Frontend Lead |
 | Simon | QA Lead |
 | Lianne | Deployment & DevOps Lead |
