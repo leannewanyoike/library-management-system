@@ -6,6 +6,7 @@ import { ReadingListProvider } from './context/ReadingListContext.jsx'
 import BookDetail from './pages/BookDetail.jsx'
 import HomePage from './pages/HomePage.jsx'
 import AdminBookingsPage from './pages/admin/AdminBookingsPage.jsx'
+import AdminBooksPage from './pages/admin/AdminBooksPage.jsx'
 import AdminBorrowRequestsPage from './pages/admin/AdminBorrowRequestsPage.jsx'
 import AdminWaitlistPage from './pages/admin/AdminWaitlistPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
@@ -70,6 +71,14 @@ function App() {
               element={
                 <ProtectedRoute role="LIBRARIAN">
                   <AdminWaitlistPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/books"
+              element={
+                <ProtectedRoute role="LIBRARIAN">
+                  <AdminBooksPage />
                 </ProtectedRoute>
               }
             />
