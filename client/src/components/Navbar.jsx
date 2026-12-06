@@ -2,7 +2,7 @@ import { startTransition } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useReadingList } from '../context/ReadingListContext.jsx'
-import useOfferWaiting from '../hooks/useOfferWaiting.js'
+import useOfferWaiting from '../hooks/UseOfferWaiting.js'
 
 const navClass = ({ isActive }) =>
   `whitespace-nowrap rounded-lg px-3 py-1.5 transition ${

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { errorMessage, isCanceled } from '../../api/client.js'
-import { getAdminWaitlist, isNotAvailable } from '../../api/waitlist.js'
+import { getAdminWaitlist, isNotAvailable } from '../../waitlist.js'
 import StatusBadge from '../../components/StatusBadge.jsx'
 import AdminNav from './AdminNav.jsx'
 
