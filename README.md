@@ -38,19 +38,18 @@ A full-stack library app where patrons search the catalog, keep a reading list, 
 - Library statistics through the API (`GET /admin/stats`): catalog, members, loans, overdue, fines, bookings and the most requested books
 
 ## Screenshots
+
 | Catalog | Book detail with reviews |
 |---|---|
 | ![Catalog](docs/screenshots/catalog.png) | ![Book detail](docs/screenshots/book-detail.png) |
 
-| My library with a waitlist offer | Study-space booking |
+| My library: loans, fines and bookings | Study-space booking |
 |---|---|
 | ![My library](docs/screenshots/my-library.png) | ![Booking form](docs/screenshots/booking.png) |
 
 | Librarian: waitlist queues | Phone view |
 |---|---|
-| ![Admin waitlist](docs/screenshots/admin-waitlist.png) | ![Phone view](docs/screenshots/mobile.png) 
-
-Screenshots are being added; meanwhile, try the [live app](https://library-management-system-one-eta-80.vercel.app) with the demo accounts below.
+| ![Admin waitlist](docs/screenshots/admin-waitlist.png) | ![Phone view](docs/screenshots/mobile.png) |
 
 ## Tech stack
 
@@ -67,7 +66,7 @@ Screenshots are being added; meanwhile, try the [live app](https://library-manag
 library-management-system/
 ├── api/          NestJS API: src/ (one folder per feature), prisma/ (schema, migrations, seed), test/ (e2e)
 ├── client/       React app: pages/, components/, context/ (auth, reading list), api/client.js
-├── docs/         Postman collection, waitlist spec, team kits, screenshots
+├── docs/         Postman collection, waitlist spec, screenshots
 ├── scripts/      smoke-test.mjs: checks the live deployment
 └── .github/      CI workflow
 ```
@@ -263,6 +262,11 @@ The same thinking applies to `Review`, which references both `Book` (`bookId`) a
 
 In a document database such as MongoDB, the natural move would be to embed the genre (or even the reviews) inside each book document and read everything back in one query. Prisma made us design the **relationships first**. Every link needs a foreign-key field *and* a relation field on both sides (`genreId` + `genre` on `Book`, `books Book[]` on `Genre`). Related data never comes back unless we ask for it with `include`. That felt stricter and more verbose at first. In return, the database enforces consistency that a document store would leave to application code, and every query result is fully typed. Changing the shape of the data also means writing a migration rather than just saving documents with a new shape, which is extra work but leaves a clear history of every schema change.
 
+## Future improvements
+
+- **Pay fines online.** Add payment gateways so patrons can settle fines in the app, by card or with M-Pesa.
+- **Where it can be used.** Libraries deploying in Kenya, where M-Pesa is the everyday way to pay.
+
 ## Team
 
 | Member | Role |
@@ -271,6 +275,6 @@ In a document database such as MongoDB, the natural move would be to embed the g
 | Steve | Backend Lead |
 | Josephine | Frontend Lead |
 | Simon | QA Lead |
-| Lianne | Deployment & DevOps Lead |
+| Lilian | Deployment & DevOps Lead |
 
-The app started from Lianne's Weeks 1–5 project; the Week 6 work above was built by the team. What each of us built: [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
+The app started from Lilian's Weeks 1–5 project; the Week 6 work above was built by the team. What each of us built: [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
