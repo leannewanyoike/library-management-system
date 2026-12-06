@@ -192,7 +192,7 @@ function MyLibraryPage() {
         )}
       </section>
 
-      <WaitlistSection />
+      <WaitlistSection onChange={() => load()} />
       <MyReviewsSection />
     </div>
   )
