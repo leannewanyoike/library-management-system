@@ -124,15 +124,15 @@ npm run test:e2e      # e2e tests with Supertest against a test database (never 
 npm run test:cov      # unit tests with a coverage report
 ```
 
-The riskiest logic, and where it is tested: <!-- TODO(Emmanuel): update from Lilian's TESTING.md -->
+The riskiest logic, and where it is tested: <!-- TODO(Emmanuel): update from Liane's TESTING.md -->
 
 | Risk | Tested by |
 |---|---|
 | Wrong fine for a late return | `fine-calculator.spec.ts`, `due-date.spec.ts` |
 | Illegal borrow status jumps (e.g. REQUESTED to RETURNED) | `borrow-status.spec.ts` |
-| Overlapping study-space bookings | `booking-rules.spec.ts`, bookings e2e (Lilian) |
-| Patrons reaching librarian routes | `admin-borrow-requests.controller.spec.ts`, auth e2e (Lilian) |
-| Waitlist skipping someone or offering one copy twice | waitlist unit and e2e tests (Backend Lead, Lilian) |
+| Overlapping study-space bookings | `booking-rules.spec.ts`, bookings e2e (Liane) |
+| Patrons reaching librarian routes | `admin-borrow-requests.controller.spec.ts`, auth e2e (Liane) |
+| Waitlist skipping someone or offering one copy twice | waitlist unit and e2e tests (Backend Lead, Liane) |
 
 Every pull request runs lint, unit tests, e2e tests and both builds in GitHub Actions; `main` only accepts PRs whose checks pass and that a teammate approved. Full details: [TESTING.md](TESTING.md).
 
@@ -254,6 +254,6 @@ In a document database such as MongoDB, the natural move would be to embed the g
 | Stephen | Backend Lead |
 | Josephine | Frontend Lead |
 | Simon | QA Lead |
-| Lilian | Deployment & DevOps Lead |
+| Lianne | Deployment & DevOps Lead |
 
 What each of us built: [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
