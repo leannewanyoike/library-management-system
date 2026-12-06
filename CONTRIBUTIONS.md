@@ -3,10 +3,10 @@
 Each entry describes what that person personally built. Commit history and pull requests back these up.
 
 ## Emmanuel: Team Lead / PM
-- Coordinated the team: roles, branching plan, and merge order. <!-- TODO: confirm -->
-- Wrote and finalised the project README (features, tech stack, setup, API reference, design decisions).
-- Reviewed the team's branches and pull requests, and kept the docs consistent with what is merged. <!-- TODO: confirm -->
-- Wrote this contributions log and the peer-facing documentation. <!-- TODO: add anything else you built -->
+- Coordinated the team: roles, branching plan, and merge order.
+- Authored and finalised the project README, covering features, tech stack, setup, API reference, design decisions).
+- Reviewed the team's branches and pull requests, and kept the docs consistent with what is merged.
+- Wrote this contributions log and the peer-facing documentation.
 
 ## Steve: Backend Lead
 All of the work below was merged in PR #1 (`feat/backend-push`).
@@ -22,7 +22,6 @@ All of the work below was merged in PR #1 (`feat/backend-push`).
 - Wrote `api/waitlist.js`, the client-side calls for the waitlist.
 - Updated `Navbar.jsx` for the waitlist.
 - Merged reviews and the waitlist into the book detail and My library pages.
-<!-- TODO(Josephine): confirm each bullet; add UI polish work once it is on a branch -->
 
 ## Simon: QA Lead
 - Stabilised end-to-end test execution (`test/app.e2e-spec.ts`).
